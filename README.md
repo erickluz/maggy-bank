@@ -1,52 +1,107 @@
 # Maggy Bank
 
-Banco digital fictício para estudo de engenharia de software. Nenhuma operação movimenta dinheiro real.
+Banco digital fictício para estudo de engenharia de software. Nenhuma operação movimenta dinheiro real. Não use como banco real.
 
-Este repositório é um projeto de estudo: cadastro, autenticação e operações financeiras simuladas estão implementados. A abertura automática da conta no cadastro e os fluxos da interface ainda estão pendentes. Não use esta aplicação como banco real.
+## Gerenciamento administrativo
 
-**Segurança:** as rotas de CRUD de clientes não possuem autenticação ou autorização e devem ser usadas apenas em ambiente local de estudo. A exclusão remove somente o cadastro de identidade, sem excluir ou alterar contas financeiras.
+A SPA Angular permite entrar como administrador, criar e consultar clientes, editar seus nomes e consultar contas, extratos, transferências e comprovantes. Não permite alterar saldos ou executar transações administrativas.
 
-O serviço de identidade retorna erros em JSON com `timestamp`, `status`, `message`, `path` e `errors`. Em erros de validação, `errors` contém os campos e suas mensagens; nos demais casos, é uma lista vazia. Valores enviados, incluindo senhas, não são incluídos nas respostas de erro.
+Ao criar cliente, a identidade gera uma senha aleatória, retorna-a uma única vez e tenta abrir imediatamente a conta financeira com R$ 1.000,00 fictícios. Uma falha preserva o cadastro e permite retomar a abertura sem duplicar a conta ou o crédito. Repetir o cadastro com o mesmo `requestId` não duplica cliente nem retorna a senha novamente. Se a resposta inicial se perder, não há recuperação/redefinição de senha neste incremento.
 
-A primeira iteração está especificada em [docs/primeira-iteracao.md](docs/primeira-iteracao.md). Os contratos REST ficam em `contracts/`.
+O desenho, contratos, limitações e roteiro manual estão em [docs/gerenciamento.md](docs/gerenciamento.md). A [primeira iteração](docs/primeira-iteracao.md) é uma especificação histórica; sua autenticação por token e jornadas pessoais na interface não representam a implementação atual.
 
 ## Executar localmente
 
-Requisitos: Docker com Compose. Na raiz do repositório:
+Requer Docker Compose:
 
-```sh
+```powershell
 docker compose up -d --build
 ```
 
-Acesse `http://localhost` para visualizar a estrutura da interface. As jornadas só funcionarão após a implementação das funcionalidades descritas na especificação.
-
-A documentação REST gerada do serviço de identidade está em `http://localhost/swagger-ui/index.html` (OpenAPI em `http://localhost/v3/api-docs`). Ao executar o serviço diretamente, use a porta `8081`. O login recebe `username` e `password` e retorna o `customerId`; não emite token.
-
-A documentação do serviço financeiro, executado diretamente, fica na mesma porta da aplicação: Swagger UI em `http://localhost:8082/swagger-ui/index.html` e OpenAPI em `http://localhost:8082/v3/api-docs`. A porta padrão é configurada por `server.port` em `finance-service/src/main/resources/application.yml`. Pelo proxy do Compose, os endereços são `http://localhost/finance-docs/swagger-ui/index.html` e `http://localhost/finance-docs/v3/api-docs`. As rotas públicas financeiras exigem HTTP Basic: envie o usuário e a senha em cada requisição. O financeiro valida as credenciais no serviço de identidade; `IDENTITY_URL` configura o endereço interno.
-
-A conta é aberta pela API interna `POST /internal/accounts`, com `X-Internal-Key`, `customerId` e `displayName`. A abertura é idempotente e credita R$ 1.000,00 fictícios uma única vez. O cadastro na identidade **ainda não chama essa API**: até integrar a abertura automática, um serviço autorizado deve abri-la antes da consulta de saldo ou transferência. O `READY` atual do cadastro não garante que a conta financeira exista.
-
-Para testar a integração REST com PostgreSQL, configure `FINANCE_TEST_DB_URL`, `FINANCE_TEST_DB_USER` e `FINANCE_TEST_DB_PASSWORD` para um banco exclusivo de teste e execute `mvn test` em `finance-service/`. Os testes aplicam migrations; a jornada transacional é revertida e os testes de concorrência removem seus próprios registros. Sem a URL, esses testes são ignorados. A autenticação da identidade é simulada nesses testes.
-
-Os testes opcionais de persistência e concorrência da identidade usam `IDENTITY_TEST_DB_URL`, `IDENTITY_TEST_DB_USER` e `IDENTITY_TEST_DB_PASSWORD`. Configure um banco PostgreSQL exclusivo para testes com a migration de identidade já aplicada e execute `mvn test` em `identity-service/`. Sem as três variáveis, esses testes são ignorados. Os testes de concorrência utilizam transações independentes e removem somente os registros de teste criados.
-
-HTTP Basic não criptografa credenciais. O Compose usa HTTP apenas para estudo local; fora desse ambiente é indispensável HTTPS, inclusive entre serviços, além de autenticação e proteção adequadas. O CRUD de clientes ainda não está protegido e a interface web ainda não implementa o fluxo de login.
-
-O Compose usa a porta 80, mantém os dados no volume `postgres_data` e não publica os serviços nem o PostgreSQL diretamente no host. Para parar os contêineres sem apagar os dados, execute `docker compose down`. As senhas e chaves padrão servem apenas ao ambiente local isolado; para alterá-las, configure `compose.yaml` e `infra/postgres/init.sql` antes de criar o volume. `INTERNAL_API_KEY` pode ser definida em `.env` conforme `.env.example`.
-
-No Windows, rode a jornada automatizada depois que os contêineres estiverem prontos:
+Para um volume PostgreSQL **já existente**, adicione primeiro o banco do serviço de usuários sem remover dados:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File infra\smoke.ps1
+docker compose up -d postgres
+Get-Content infra/postgres/add-users.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U maggy_admin -d postgres
+docker compose up -d --build
 ```
 
-O script descreve uma jornada de verificação de cadastro, login, abertura, crédito inicial, consulta, transferência, idempotência, concorrência, extratos e comprovante. Ele ainda usa o contrato antigo com token e falhará até ser adaptado ao HTTP Basic e à abertura interna de conta.
+Não há administrador padrão. Configure no ambiente do terminal `ADMIN_USERNAME`, `ADMIN_DISPLAY_NAME` e `ADMIN_PASSWORD` (mínimo de 12 caracteres, máximo de 72 bytes UTF-8) e execute:
 
-## Organização
+```powershell
+docker compose run --rm -e ADMIN_USERNAME -e ADMIN_DISPLAY_NAME -e ADMIN_PASSWORD users --provision-admin
+Remove-Item Env:ADMIN_PASSWORD
+```
 
-- `identity-service/`: cadastro e autenticação.
-- `finance-service/`: contas, saldos e transferências.
-- `web/`: aplicação Angular.
-- `infra/`: proxy e ambiente Docker da primeira iteração.
+O provisionamento também atualiza a senha e reativa um usuário existente. Para desativar, defina `ADMIN_USERNAME` e execute `docker compose run --rm -e ADMIN_USERNAME users --disable-admin`.
 
-Cada microsserviço tem seu próprio `pom.xml`, banco de dados lógico e migrations Flyway. Não há POM pai nem dependência Maven entre serviços. Os contratos, as migrations e a infraestrutura HTTP foram preservados como ponto de partida; as regras e jornadas descritas na especificação ainda precisam ser implementadas.
+Acesse `http://localhost`. Somente o proxy publica porta. Serviços e PostgreSQL ficam na rede interna. `docker compose down` preserva o volume. Senhas/chaves locais são apenas para estudo isolado. `INTERNAL_API_KEY` deve coincidir nos três serviços; alterar variáveis não altera credenciais de volumes existentes.
+
+## Autenticação e evolução
+
+- Administradores usam HTTP Basic validado no `users-service` em cada chamada; credenciais ficam apenas em memória na SPA. Sair ou recarregar exige novo login. Não há token, sessão nem API Gateway.
+- O Nginx é apenas proxy de mesma origem. As interfaces administrativas são protegidas também nos serviços; as antigas rotas públicas de cadastro/CRUD estão bloqueadas.
+- Basic não criptografa a senha. Fora do ambiente local, HTTPS é obrigatório inclusive entre serviços. Senhas e Authorization não devem aparecer em logs. A autenticação federativa, possivelmente Keycloak, será um incremento futuro.
+- O login pessoal legado retorna `customerId`; rotas financeiras pessoais continuam usando Basic validado na identidade. A área do cliente e `/api/identity/me` ainda não estão implementados na SPA.
+
+## Desenvolvimento e verificação
+
+Três projetos independentes, Java 21/Maven, PostgreSQL, Flyway e `JdbcTemplate`. Não há POM raiz ou Maven Wrapper.
+
+```powershell
+mvn -f users-service/pom.xml "-Dmaven.test.skip=true" package
+mvn -f identity-service/pom.xml "-Dmaven.test.skip=true" package
+mvn -f finance-service/pom.xml "-Dmaven.test.skip=true" package
+```
+
+Em `web/`, execute `npm ci`, `npm run build` ou `npm start`. O dev server encaminha APIs aos serviços locais nas portas 8081, 8082 e 8083; eles precisam de PostgreSQL acessível e variáveis de banco configuradas. URLs administrativas são centralizadas no token `API_URLS` em `web/src/app/core/api.ts`.
+
+### Executar os serviços no host, sem Compose
+
+Iniciar somente `npm start` não inicia os microsserviços. O proxy do Angular retorna **502** se o backend de destino não estiver disponível.
+
+Primeiro, disponibilize no PostgreSQL acessível pelo host os bancos `maggy_users`, `maggy_identity` e `maggy_finance`. Cada serviço executa suas migrations Flyway ao iniciar; o usuário de conexão precisa de permissão para criar/alterar tabelas no respectivo banco. Não aponte URLs para nomes internos do Compose, como `postgres`, `users`, `identity` ou `finance`.
+
+Compile os três projetos com os comandos acima. Em **três terminais separados na raiz**, configure o banco correspondente e inicie o serviço:
+
+```powershell
+# Terminal 1: usuários administrativos (porta 8083)
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/maggy_users'
+$env:DB_USER = '<usuario-do-banco>'
+$env:DB_PASSWORD = '<senha-do-banco>'
+java -jar users-service/target/users-service-0.1.0.jar
+```
+
+```powershell
+# Terminal 2: identidade (porta 8081)
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/maggy_identity'
+$env:DB_USER = '<usuario-do-banco>'
+$env:DB_PASSWORD = '<senha-do-banco>'
+java -jar identity-service/target/identity-service-0.1.0.jar
+```
+
+```powershell
+# Terminal 3: financeiro (porta 8082)
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/maggy_finance'
+$env:DB_USER = '<usuario-do-banco>'
+$env:DB_PASSWORD = '<senha-do-banco>'
+java -jar finance-service/target/finance-service-0.1.0.jar
+```
+
+Mantenha `INTERNAL_API_KEY` igual nos três terminais. Os endereços internos padrão já usam `localhost`: `USERS_URL=http://localhost:8083`, `IDENTITY_URL=http://localhost:8081` e `FINANCE_URL=http://localhost:8082`. Se essas variáveis estiverem definidas no seu ambiente com outros endereços, ajuste-as antes de iniciar.
+
+Confirme HTTP 200 com `status: UP` nos três endereços:
+
+- `http://localhost:8083/actuator/health`
+- `http://localhost:8081/actuator/health`
+- `http://localhost:8082/actuator/health`
+
+Em outro terminal, execute `npm start` em `web/` e acesse **http://localhost:4200**, não a porta 80. Se mudar `proxy.conf.json`, reinicie o dev server.
+
+Para provisionar um administrador sem SQL/pgcrypto, em outro terminal configure as mesmas variáveis de banco do `users-service` e `ADMIN_USERNAME`, `ADMIN_DISPLAY_NAME`, `ADMIN_PASSWORD`; execute `java -jar users-service/target/users-service-0.1.0.jar --provision-admin`. Remova `ADMIN_PASSWORD` do ambiente depois. O comando pode atualizar/reactivar usuário existente: escolha o username conscientemente.
+
+Não foram adicionados testes automatizados neste incremento. Execute o roteiro manual em `docs/gerenciamento.md`. Os testes antigos não são critérios completos do novo gerenciamento; alguns preservam pressupostos do cadastro/CRUD público anterior. Testes opcionais de persistência existentes exigem bancos exclusivos e as variáveis descritas em `AGENTS.md`.
+
+Swagger identidade: `/swagger-ui/index.html`; financeiro: `/finance-docs/swagger-ui/index.html`. Usuários: `/swagger-ui/index.html` na porta interna 8083. Contratos manuais: `contracts/users.yaml`, `contracts/management.yaml`, `contracts/identity.yaml` e `contracts/finance.yaml`.
+
+`infra/smoke.ps1` usa um contrato antigo com Bearer token e não verifica a jornada atual. `/internal/` é bloqueado no proxy.

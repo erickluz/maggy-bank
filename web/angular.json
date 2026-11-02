@@ -19,8 +19,11 @@
             "styles": ["src/styles.css"]
           }
         },
-        "serve": { "builder": "@angular/build:dev-server", "options": { "buildTarget": "maggy-bank:build" } }
+        "serve": { "builder": "@angular/build:dev-server", "options": { "buildTarget": "maggy-bank:build", "proxyConfig": "proxy.conf.json" } }
       }
     }
+  },
+  "cli": {
+    "analytics": "133e8e3c-6ca6-48c2-bda7-0013c900857c"
   }
 }

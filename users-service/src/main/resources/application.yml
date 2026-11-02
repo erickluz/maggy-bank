@@ -1,0 +1,16 @@
+server:
+  port: 8083
+  error:
+    include-message: always
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/maggy_users}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+maggy:
+  internal-key: ${INTERNAL_API_KEY:local-internal-key-change-before-deployment}

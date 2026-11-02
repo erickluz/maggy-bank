@@ -8,6 +8,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.ArrayList;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -51,4 +54,49 @@ public class FinanceStore {
                 UUID.randomUUID(), accountId, transferId, type, amount, balance, Timestamp.from(now), description);
     }
     public Receipt receipt(UUID requestId) { return jdbc.query("SELECT * FROM transfer WHERE request_id = ?", RECEIPT, requestId).stream().findFirst().orElse(null); }
+
+    public record Page<T>(List<T> items, long total, int page, int size) { }
+
+    public Page<StatementEntry> statementPage(UUID accountId, int page, int size) {
+        validatePage(page, size);
+        var items = jdbc.query("SELECT * FROM statement_entry WHERE account_id = ? ORDER BY occurred_at DESC, id DESC LIMIT ? OFFSET ?",
+                (rs, row) -> new StatementEntry(rs.getObject("id", UUID.class), rs.getString("type"), rs.getLong("amount_cents"),
+                        rs.getLong("balance_after_cents"), rs.getTimestamp("occurred_at").toInstant(), rs.getString("description")),
+                accountId, size, (long) page * size);
+        long total = jdbc.queryForObject("SELECT count(*) FROM statement_entry WHERE account_id = ?", Long.class, accountId);
+        return new Page<>(items, total, page, size);
+    }
+
+    public Receipt transferById(UUID id) {
+        return jdbc.query("SELECT * FROM transfer WHERE id = ?", RECEIPT, id).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transferência não encontrada."));
+    }
+
+    public Page<Receipt> transfers(UUID customerId, String number, UUID requestId, Instant from, Instant to, int page, int size) {
+        validatePage(page, size);
+        if (number.length() > 30 || (!number.isEmpty() && !number.matches("[0-9]+"))) throw badRequest("Número de conta inválido.");
+        if (from != null && to != null && !from.isBefore(to)) throw badRequest("Período inválido.");
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        List<Object> args = new ArrayList<>();
+        if (customerId != null) {
+            where.append(" AND (source_account_id IN (SELECT id FROM account WHERE customer_id = ?) OR destination_account_id IN (SELECT id FROM account WHERE customer_id = ?))");
+            args.add(customerId); args.add(customerId);
+        }
+        if (!number.isEmpty()) {
+            where.append(" AND (source_account_number = ? OR destination_account_number = ?)");
+            args.add(number); args.add(number);
+        }
+        if (requestId != null) { where.append(" AND request_id = ?"); args.add(requestId); }
+        if (from != null) { where.append(" AND completed_at >= ?"); args.add(Timestamp.from(from)); }
+        if (to != null) { where.append(" AND completed_at < ?"); args.add(Timestamp.from(to)); }
+        long total = jdbc.queryForObject("SELECT count(*) FROM transfer" + where, Long.class, args.toArray());
+        args.add(size); args.add((long) page * size);
+        var items = jdbc.query("SELECT * FROM transfer" + where + " ORDER BY completed_at DESC, id DESC LIMIT ? OFFSET ?", RECEIPT, args.toArray());
+        return new Page<>(items, total, page, size);
+    }
+
+    private void validatePage(int page, int size) {
+        if (page < 0 || page > 1000000 || size < 1 || size > 100) throw badRequest("Paginação inválida.");
+    }
+    private ResponseStatusException badRequest(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
 }

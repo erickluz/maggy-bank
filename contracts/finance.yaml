@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Maggy Bank Finance API
   version: 0.1.0
-  description: As rotas públicas exigem HTTP Basic autenticado pelo serviço de identidade.
+  description: As rotas pessoais exigem HTTP Basic autenticado pela identidade. Consultas administrativas separadas estão em management.yaml e validam credenciais no users-service.
 paths:
   /internal/accounts:
     post:

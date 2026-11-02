@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: Maggy Bank Administrative Users API
+  version: 0.1.0
+  description: HTTP Basic transitório, sem token ou sessão. Exige HTTPS fora do ambiente local. Usuários são provisionados fora da interface.
+paths:
+  /api/users/me:
+    get:
+      summary: Valida credenciais e consulta administrador ativo
+      security: [{ adminBasic: [] }]
+      responses:
+        '200':
+          description: Administrador autenticado; Cache-Control no-store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Principal' }
+        '401': { description: Credenciais inválidas ou usuário desativado }
+        '429': { description: Limite de tentativas excedido }
+  /internal/users/authenticate:
+    get:
+      summary: Valida administrador para serviços internos; não exposto pelo proxy
+      security: [{ adminBasic: [], internalKey: [] }]
+      responses:
+        '200':
+          description: Administrador autenticado; Cache-Control no-store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Principal' }
+        '401': { description: Credenciais inválidas ou usuário desativado }
+        '403': { description: Chave interna inválida }
+        '429': { description: Limite de tentativas excedido }
+components:
+  securitySchemes:
+    adminBasic: { type: http, scheme: basic }
+    internalKey: { type: apiKey, in: header, name: X-Internal-Key }
+  schemas:
+    Principal:
+      type: object
+      required: [userId, username, displayName, group, permissions]
+      properties:
+        userId: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: string }
+        group: { type: string, enum: [ADMINISTRATIVE] }
+        permissions:
+          type: array
+          items: { type: string, enum: ['customers:create', 'customers:read', 'customers:update', 'accounts:read', 'transactions:read'] }

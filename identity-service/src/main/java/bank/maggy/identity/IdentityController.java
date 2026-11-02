@@ -29,10 +29,8 @@ public class IdentityController {
                         @Schema(description = "Senha cadastrada; enviada somente para autenticação.", format = "password", accessMode = Schema.AccessMode.WRITE_ONLY) String password) { }
 
     @PostMapping("/api/identity/register")
-    @Operation(summary = "Cadastra cliente", description = "Cria um cadastro de cliente fictício com usuário único e senha protegida por hash. Atualmente retorna READY, mas não solicita nem confirma abertura de conta no financeiro.")
-    @ApiResponse(responseCode = "201", description = "Cadastro criado; READY ainda não garante conta financeira.")
-    @ApiResponse(responseCode = "400", description = "Dados ausentes ou inválidos.")
-    @ApiResponse(responseCode = "409", description = "Nome de usuário já utilizado.")
+    @Operation(summary = "Cadastro público legado desativado", description = "Bloqueado pelo interceptor. Use POST /api/admin/customers com credenciais administrativas.", deprecated = true)
+    @ApiResponse(responseCode = "403", description = "Utilize as rotas administrativas autenticadas.")
     public ResponseEntity<CustomerResponse> register(@Valid @RequestBody CustomerRequest body) {
         return ResponseEntity.status(201).body(service.create(body));
     }

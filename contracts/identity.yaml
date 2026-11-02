@@ -1,92 +1,52 @@
 openapi: 3.0.3
 info:
-  title: Maggy Bank Identity API
-  version: 0.1.0
-  description: API para estudo. A abertura de conta ainda não está implementada.
+  title: Maggy Bank Identity API (cliente e legado)
+  version: 0.2.0
+  description: Cadastro/CRUD público legado desativados. Gerenciamento autenticado e abertura imediata estão em management.yaml. Login de cliente continua sem token ou sessão.
 paths:
   /api/identity/register:
     post:
-      summary: Cadastra cliente e inicia abertura da conta
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RegisterRequest'
+      deprecated: true
+      summary: Cadastro público legado bloqueado; use POST /api/admin/customers
       responses:
-        '201':
-          description: Cliente cadastrado com conta pronta
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RegistrationResponse'
-        '202':
-          description: Cliente cadastrado com abertura pendente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RegistrationResponse'
-        '400': { description: Dados inválidos }
-        '409': { description: Nome de usuário já utilizado }
+        '403': { description: Use as rotas administrativas autenticadas }
   /api/identity/customers:
     get:
-      summary: Lista clientes (somente ambiente de estudo)
+      deprecated: true
+      summary: Listagem legada bloqueada
       responses:
-        '200':
-          description: Clientes cadastrados
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/RegistrationResponse' }
+        '403': { description: Use GET /api/admin/customers }
   /api/identity/customers/{id}:
     parameters:
-      - in: path
-        name: id
-        required: true
-        schema: { type: string, format: uuid }
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
     get:
-      summary: Consulta cliente por ID
+      deprecated: true
       responses:
-        '200':
-          description: Cliente
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RegistrationResponse' }
-        '404': { description: Cliente não encontrado }
+        '403': { description: Use as rotas administrativas autenticadas }
     put:
-      summary: Substitui nome, usuário e senha do cliente
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      deprecated: true
       responses:
-        '200':
-          description: Cliente atualizado
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/RegistrationResponse' }
-        '400': { description: Dados inválidos }
-        '404': { description: Cliente não encontrado }
-        '409': { description: Nome de usuário já utilizado }
+        '403': { description: Use as rotas administrativas autenticadas }
     delete:
-      summary: Exclui cadastro sem alterar contas no financeiro
+      deprecated: true
       responses:
-        '204': { description: Cliente excluído }
-        '404': { description: Cliente não encontrado }
+        '403': { description: Exclusão física indisponível }
   /api/identity/login:
     post:
-      summary: Autentica cliente
+      summary: Autentica cliente; não autentica administradores
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
       responses:
         '200':
-          description: Cliente autenticado
+          description: Cliente autenticado, sem token ou sessão
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthenticationResponse' }
@@ -94,10 +54,8 @@ paths:
         '401': { description: Credenciais inválidas }
   /internal/identity/authenticate:
     get:
-      summary: Autentica credenciais para serviços internos
-      security:
-        - basicAuth: []
-          internalKey: []
+      summary: Autentica cliente para serviços internos
+      security: [{ basicAuth: [], internalKey: [] }]
       responses:
         '200':
           description: Cliente autenticado
@@ -107,14 +65,9 @@ paths:
         '401': { description: Credenciais ou chave interna inválidas }
   /api/identity/me:
     get:
-      summary: Consulta do próprio cliente (identificação pendente de definição)
+      summary: Não implementado para cliente
       responses:
-        '200':
-          description: Cliente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RegistrationResponse'
+        '501': { description: Identificação do cliente pendente }
 components:
   securitySchemes:
     basicAuth: { type: http, scheme: basic }
@@ -137,28 +90,6 @@ components:
           type: array
           items:
             type: object
-            required: [field, message]
             properties:
               field: { type: string }
               message: { type: string }
-    RegisterRequest:
-      type: object
-      required: [displayName, username, password]
-      properties:
-        displayName: { type: string, maxLength: 120 }
-        username: { type: string, pattern: '^[a-zA-Z0-9._-]{3,60}$' }
-        password: { type: string, format: password, minLength: 8, maxLength: 72, description: Máximo de 72 bytes em UTF-8 }
-    RegistrationResponse:
-      type: object
-      required: [customerId, displayName, username, accountStatus]
-      properties:
-        customerId: { type: string, format: uuid }
-        displayName: { type: string }
-        username: { type: string }
-        accountStatus: { type: string, enum: [PENDING, READY] }
-    LoginRequest:
-      type: object
-      required: [username, password]
-      properties:
-        username: { type: string }
-        password: { type: string, format: password }

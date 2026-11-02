@@ -1,0 +1,244 @@
+openapi: 3.0.3
+info:
+  title: Maggy Bank Management API
+  version: 0.1.0
+  description: Interfaces administrativas de identidade e financeiro. Basic é validado pelo users-service a cada chamada. Respostas não devem ser armazenadas em cache.
+security: [{ adminBasic: [] }]
+paths:
+  /api/admin/customers:
+    get:
+      summary: Pesquisa clientes por nome ou username
+      parameters:
+        - { in: query, name: query, schema: { type: string, maxLength: 120, default: '' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Página de clientes, sem credenciais
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerPage' }
+        '400': { description: Paginação ou busca inválida }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      summary: Cria cliente com senha aleatória e tenta abrir conta imediatamente
+      description: Reutilize requestId após falha de rede. Repetição com outros dados retorna 409. Repetição com mesmos dados não retorna senha novamente. Abertura não confirmada preserva o cliente em OPENING_FAILED; retome pelo mesmo customerId. Operação requer customers:create.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, displayName, username]
+              properties:
+                requestId: { type: string, format: uuid }
+                displayName: { type: string, minLength: 1, maxLength: 120 }
+                username: { type: string, pattern: '^[a-zA-Z0-9._-]{3,60}$' }
+      responses:
+        '201':
+          description: Cadastro persistido, inclusive nas repetições; verificar accountStatus. Senha exposta apenas na primeira resposta.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customer, initialPassword]
+                properties:
+                  customer: { $ref: '#/components/schemas/Customer' }
+                  initialPassword: { type: string, nullable: true, description: Senha aleatória de 32 caracteres; null em repetição. Não registrar nem persistir no navegador. }
+        '400': { description: Dados inválidos }
+        '409': { description: Username em uso ou requestId com dados diferentes }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/admin/customers/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Consulta cadastro; requer customers:read
+      responses:
+        '200':
+          description: Cadastro sem credenciais
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '400': { description: UUID inválido }
+        '404': { description: Cliente não encontrado }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    patch:
+      summary: Edita somente nome cadastral; requer customers:update
+      description: Não altera nome financeiro, histórico, username ou senha.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 120 }
+      responses:
+        '200':
+          description: Nome atualizado e auditado no mesmo commit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '400': { description: Dados inválidos }
+        '404': { description: Cliente não encontrado }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/admin/customers/{id}/open-account:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Retoma abertura idempotente; requer customers:update
+      responses:
+        '200':
+          description: Estado atualizado; conferir accountStatus. Não duplica conta ou crédito.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '400': { description: UUID inválido }
+        '404': { description: Cliente não encontrado }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/admin/finance/customers/{customerId}/account:
+    parameters:
+      - { $ref: '#/components/parameters/CustomerId' }
+    get:
+      summary: Consulta conta e saldo fictício; requer accounts:read
+      responses:
+        '200':
+          description: Conta confirmada pelo financeiro
+          content:
+            application/json:
+              schema: { $ref: './finance.yaml#/components/schemas/Account' }
+        '400': { description: UUID inválido }
+        '404': { description: Conta inexistente; diferente de serviço indisponível }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/admin/finance/customers/{customerId}/statement:
+    parameters:
+      - { $ref: '#/components/parameters/CustomerId' }
+    get:
+      summary: Consulta extrato paginado; requer accounts:read
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Lançamentos em ordem decrescente de data e ID
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/PageMetadata' }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: './finance.yaml#/components/schemas/StatementEntry' }
+        '400': { description: UUID ou paginação inválida }
+        '404': { description: Conta inexistente }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/admin/finance/transfers:
+    get:
+      summary: Pesquisa transferências concluídas; requer transactions:read
+      description: Filtros combinados com AND. Período UTC com from inclusivo e to exclusivo. Não representa tentativas falhas nem crédito inicial.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+        - { in: query, name: customerId, schema: { type: string, format: uuid } }
+        - { in: query, name: accountNumber, schema: { type: string, maxLength: 30, pattern: '^[0-9]*$' } }
+        - { in: query, name: requestId, schema: { type: string, format: uuid } }
+        - { in: query, name: from, schema: { type: string, format: date-time } }
+        - { in: query, name: to, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Transferências em ordem decrescente de data e ID
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/PageMetadata' }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: './finance.yaml#/components/schemas/TransferReceipt' }
+        '400': { description: Filtro ou paginação inválida }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/admin/finance/transfers/{transferId}:
+    parameters:
+      - { in: path, name: transferId, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Consulta detalhe/comprovante por transferId; requer transactions:read
+      responses:
+        '200':
+          description: Dados imutáveis da transferência
+          content:
+            application/json:
+              schema: { $ref: './finance.yaml#/components/schemas/TransferReceipt' }
+        '400': { description: UUID inválido }
+        '404': { description: Transferência não encontrada }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Throttled' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    adminBasic: { type: http, scheme: basic }
+  parameters:
+    Page: { in: query, name: page, schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 } }
+    Size: { in: query, name: size, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    CustomerId: { in: path, name: customerId, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Unauthorized: { description: Basic ausente, inválido ou administrador desativado }
+    Forbidden: { description: Permissão administrativa insuficiente }
+    Throttled: { description: Limite de autenticação excedido }
+    Unavailable: { description: Não foi possível validar autenticação; acesso negado }
+  schemas:
+    Customer:
+      type: object
+      required: [customerId, displayName, username, accountStatus]
+      properties:
+        customerId: { type: string, format: uuid }
+        displayName: { type: string }
+        username: { type: string }
+        accountStatus: { type: string, enum: [PENDING, READY, OPENING_FAILED], description: READY histórico não comprova conta. Novos cadastros administrativos só ficam READY após confirmação. }
+    PageMetadata:
+      type: object
+      required: [total, page, size]
+      properties:
+        total: { type: integer, format: int64 }
+        page: { type: integer }
+        size: { type: integer }
+    CustomerPage:
+      allOf:
+        - { $ref: '#/components/schemas/PageMetadata' }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Customer' }

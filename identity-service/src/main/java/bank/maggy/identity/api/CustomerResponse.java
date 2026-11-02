@@ -7,4 +7,4 @@ public record CustomerResponse(
         @Schema(description = "Identificador único do cadastro.") UUID customerId,
         @Schema(description = "Nome de exibição fictício.", example = "Maria Silva") String displayName,
         @Schema(description = "Nome de usuário utilizado no login.", example = "maria.silva") String username,
-        @Schema(description = "Estado armazenado para a conta. Novos cadastros retornam READY, sem garantia de abertura no financeiro.", allowableValues = {"PENDING", "READY"}) String accountStatus) { }
+        @Schema(description = "Novos cadastros administrativos só ficam READY após confirmação do financeiro. READY histórico não comprova conta.", allowableValues = {"PENDING", "READY", "OPENING_FAILED"}) String accountStatus) { }

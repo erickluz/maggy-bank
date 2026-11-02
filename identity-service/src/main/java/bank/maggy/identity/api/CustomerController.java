@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@io.swagger.v3.oas.annotations.Hidden
 @RequestMapping("/api/identity/customers")
 @Tag(name = "Clientes", description = "CRUD de cadastros. As rotas ainda não exigem autenticação; uso restrito a estudo local.")
 public class CustomerController {

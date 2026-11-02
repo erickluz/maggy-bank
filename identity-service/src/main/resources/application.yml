@@ -15,3 +15,4 @@ management:
 maggy:
   internal-key: ${INTERNAL_API_KEY:local-internal-key-change-before-deployment}
   finance-url: ${FINANCE_URL:http://localhost:8082}
+  users-url: ${USERS_URL:http://localhost:8083}
