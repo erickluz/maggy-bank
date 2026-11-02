@@ -2,7 +2,7 @@
 
 ## Escopo e decisões
 
-Uma SPA Angular em `web/` atende o gerenciamento agora e a área do cliente futuramente. Não há API Gateway neste incremento. O Nginx apenas serve como proxy de mesma origem: `/api/users/`, `/api/admin/customers` e `/api/admin/finance/` chegam aos respectivos serviços. O navegador nunca chama `/internal/`.
+Uma SPA Angular em `web/` atende o gerenciamento e a área do cliente. Não há API Gateway. O Nginx serve como proxy de mesma origem para APIs administrativas, de identidade e financeiras. O navegador nunca chama `/internal/`.
 
 - Administradores criam, consultam e editam o nome de exibição dos clientes.
 - Transações são somente consultadas: conta, saldo, extrato, transferências e comprovantes. Não há estorno, aprovação ou alteração de saldo.
@@ -43,6 +43,14 @@ Edição altera apenas nome de exibição na identidade, não username, senha ou
 ## Interface e contratos
 
 Rotas Angular: `/login`, `/gerenciamento/clientes`, `/gerenciamento/clientes/novo`, `/gerenciamento/clientes/:id`, `/gerenciamento/transacoes`, `/gerenciamento/transacoes/:id`. Cada funcionalidade carrega sob demanda. Filtros e paginação ficam na URL; dados e credenciais sensíveis não ficam na URL.
+
+Área pessoal: `/cliente/login`, `/cliente/conta`, `/cliente/extrato`, `/cliente/transferir` e `/cliente/comprovantes/:requestId`. A sessão pessoal usa Basic em memória, independente da sessão administrativa; a identidade valida o login e o financeiro valida as credenciais em cada chamada. O comprovante continua restrito ao cliente de origem. A consulta do comprovante pelo identificador também está disponível na tela de transferência.
+
+O formulário consulta e mostra o destinatário antes da confirmação. Uma tentativa é criada com UUID e permanece em memória até receber resultado conclusivo; após falha incerta ou navegação, retomar envia os mesmos dados e UUID. A ausência de comprovante não comprova falha, pois a operação pode estar em andamento. Recarregar ou fechar perde a tentativa em memória e as credenciais; o navegador avisa enquanto houver tentativa pendente. O usuário deve guardar o identificador exibido para consultar comprovante depois e, se não encontrado, verificar o extrato e buscar apoio administrativo antes de enviar outra transferência. Não há recuperação automática após fechamento nem persistência local da tentativa.
+
+### Verificação da área pessoal
+
+Build `npm run build` executado com sucesso. A jornada no navegador e a integração com os serviços não foram executadas nesta alteração. Para aceite manual, criar dois clientes com contas e verificar: login pessoal e separação do administrativo; saldo e extrato; conferência de destinatário e transferência com comprovante e saldos atualizados; saldo insuficiente, conta inexistente e identidade/financeiro indisponíveis; perda de resposta e retomada com o mesmo UUID sem duplicação; consulta de comprovante restrita à origem; recarga e saída exigindo novo login. Conferir também a exibição em dispositivo móvel e impressão.
 
 Contratos administrativos estão em `contracts/management.yaml` e `contracts/users.yaml`; APIs legadas continuam descritas separadamente. Swagger em execução é gerado pelas anotações Java. Lista de transferências contém apenas operações concluídas, não tentativas falhas. `transferId` identifica o detalhe administrativo; `requestId` continua identificando a tentativa na interface pessoal existente.
 

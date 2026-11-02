@@ -1,8 +1,21 @@
 import { Routes } from '@angular/router';
 import { authenticated } from './core/auth';
+import { customerAuthenticated } from './core/personal';
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/login').then(m => m.LoginPage) },
+  { path: 'cliente/login', loadComponent: () => import('./features/personal/login').then(m => m.CustomerLogin) },
+  {
+    path: 'cliente', canActivate: [customerAuthenticated], canActivateChild: [customerAuthenticated],
+    loadComponent: () => import('./features/personal/layout').then(m => m.CustomerLayout),
+    children: [
+      { path: 'conta', loadComponent: () => import('./features/personal/account').then(m => m.CustomerAccount) },
+      { path: 'extrato', loadComponent: () => import('./features/personal/statement').then(m => m.CustomerStatement) },
+      { path: 'transferir', loadComponent: () => import('./features/personal/transfer').then(m => m.CustomerTransfer) },
+      { path: 'comprovantes/:requestId', loadComponent: () => import('./features/personal/receipt').then(m => m.CustomerReceipt) },
+      { path: '', pathMatch: 'full', redirectTo: 'conta' },
+    ],
+  },
   {
     path: 'gerenciamento', canActivate: [authenticated], canActivateChild: [authenticated],
     loadComponent: () => import('./core/layout').then(m => m.ManagementLayout),

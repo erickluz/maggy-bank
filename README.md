@@ -8,7 +8,13 @@ A SPA Angular permite entrar como administrador, criar e consultar clientes, edi
 
 Ao criar cliente, a identidade gera uma senha aleatória, retorna-a uma única vez e tenta abrir imediatamente a conta financeira com R$ 1.000,00 fictícios. Uma falha preserva o cadastro e permite retomar a abertura sem duplicar a conta ou o crédito. Repetir o cadastro com o mesmo `requestId` não duplica cliente nem retorna a senha novamente. Se a resposta inicial se perder, não há recuperação/redefinição de senha neste incremento.
 
-O desenho, contratos, limitações e roteiro manual estão em [docs/gerenciamento.md](docs/gerenciamento.md). A [primeira iteração](docs/primeira-iteracao.md) é uma especificação histórica; sua autenticação por token e jornadas pessoais na interface não representam a implementação atual.
+O desenho, contratos, limitações e roteiro manual estão em [docs/gerenciamento.md](docs/gerenciamento.md). A [primeira iteração](docs/primeira-iteracao.md) é histórica; sua autenticação por token não representa a implementação atual.
+
+## Área do cliente
+
+Em `/cliente/login`, clientes entram com o usuário e a senha fornecidos pelo administrador. Podem consultar conta, saldo e extrato, conferir destinatário pelo número da conta, transferir valores fictícios e consultar/imprimir comprovantes. As contas são abertas no cadastro administrativo; caso não exista conta, procure o administrador.
+
+Uma transferência com resposta incerta permanece pendente em memória nesta aba e pode ser retomada com o mesmo `requestId`. Guarde o identificador exibido antes de recarregar ou fechar: a tentativa em memória será perdida, embora seja possível consultar um comprovante pelo identificador depois de entrar novamente. Um comprovante não encontrado não prova que a operação falhou ou não está em andamento; verifique o extrato e peça apoio administrativo antes de iniciar outra transferência.
 
 ## Executar localmente
 
@@ -42,7 +48,7 @@ Acesse `http://localhost`. Somente o proxy publica porta. Serviços e PostgreSQL
 - Administradores usam HTTP Basic validado no `users-service` em cada chamada; credenciais ficam apenas em memória na SPA. Sair ou recarregar exige novo login. Não há token, sessão nem API Gateway.
 - O Nginx é apenas proxy de mesma origem. As interfaces administrativas são protegidas também nos serviços; as antigas rotas públicas de cadastro/CRUD estão bloqueadas.
 - Basic não criptografa a senha. Fora do ambiente local, HTTPS é obrigatório inclusive entre serviços. Senhas e Authorization não devem aparecer em logs. A autenticação federativa, possivelmente Keycloak, será um incremento futuro.
-- O login pessoal legado retorna `customerId`; rotas financeiras pessoais continuam usando Basic validado na identidade. A área do cliente e `/api/identity/me` ainda não estão implementados na SPA.
+- O login pessoal retorna `customerId`; a SPA mantém Basic pessoal somente em memória, separado do administrativo. Rotas financeiras pessoais validam as credenciais na identidade a cada chamada. `/api/identity/me` continua não implementado.
 
 ## Desenvolvimento e verificação
 

@@ -1,13 +1,13 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Auth } from '../core/auth';
 import { errorMessage } from '../core/api';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <main class="login-page"><section class="login-card">
       <p class="eyebrow">MAGGY BANK · AMBIENTE FICTÍCIO</p><h1>Gerenciamento</h1>
@@ -19,6 +19,7 @@ import { errorMessage } from '../core/api';
         <button [disabled]="form.invalid || busy()">{{ busy() ? 'Entrando…' : 'Entrar' }}</button>
       </form>
       <p class="muted">O acesso não é mantido após recarregar a página. Usuários são provisionados fora desta interface.</p>
+      <p><a routerLink="/cliente/login">Acesso do cliente</a></p>
     </section></main>`,
 })
 export class LoginPage {

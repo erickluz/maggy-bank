@@ -2,5 +2,7 @@
   "/api/users/**": { "target": "http://localhost:8083", "secure": false },
   "/api/admin/customers": { "target": "http://localhost:8081", "secure": false },
   "/api/admin/customers/**": { "target": "http://localhost:8081", "secure": false },
-  "/api/admin/finance/**": { "target": "http://localhost:8082", "secure": false }
+  "/api/admin/finance/**": { "target": "http://localhost:8082", "secure": false },
+  "/api/identity/**": { "target": "http://localhost:8081", "secure": false },
+  "/api/finance/**": { "target": "http://localhost:8082", "secure": false }
 }
