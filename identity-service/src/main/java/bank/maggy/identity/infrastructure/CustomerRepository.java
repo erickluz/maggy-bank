@@ -13,13 +13,13 @@ public class CustomerRepository {
     private final JdbcTemplate jdbc;
     private static final RowMapper<Customer> MAPPER = (rs, row) -> new Customer(
             rs.getObject("id", UUID.class), rs.getString("display_name"), rs.getString("username"),
-            rs.getString("password_hash"), rs.getString("account_status"));
+            rs.getString("password_hash"), rs.getString("account_status"), rs.getBoolean("password_change_required"));
 
     public CustomerRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     public void insert(Customer customer) {
-        jdbc.update("INSERT INTO customer(id, display_name, username, password_hash, account_status) VALUES (?, ?, ?, ?, ?)",
-                customer.id(), customer.displayName(), customer.username(), customer.passwordHash(), customer.accountStatus());
+        jdbc.update("INSERT INTO customer(id, display_name, username, password_hash, account_status, password_change_required) VALUES (?, ?, ?, ?, ?, ?)",
+                customer.id(), customer.displayName(), customer.username(), customer.passwordHash(), customer.accountStatus(), customer.passwordChangeRequired());
     }
 
     public Optional<Customer> findById(UUID id) {
@@ -35,8 +35,8 @@ public class CustomerRepository {
     }
 
     public int update(Customer customer) {
-        return jdbc.update("UPDATE customer SET display_name = ?, username = ?, password_hash = ? WHERE id = ?",
-                customer.displayName(), customer.username(), customer.passwordHash(), customer.id());
+        return jdbc.update("UPDATE customer SET display_name = ?, username = ?, password_hash = ?, password_change_required = ? WHERE id = ?",
+                customer.displayName(), customer.username(), customer.passwordHash(), customer.passwordChangeRequired(), customer.id());
     }
 
     public int delete(UUID id) { return jdbc.update("DELETE FROM customer WHERE id = ?", id); }

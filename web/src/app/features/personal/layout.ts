@@ -10,7 +10,8 @@ import { CustomerAuth, PendingTransfer } from '../../core/personal';
     <div class="workspace"><nav aria-label="Menu do cliente">
       <a routerLink="/cliente/conta" routerLinkActive="active">Minha conta</a>
       <a routerLink="/cliente/extrato" routerLinkActive="active">Extrato</a>
-      <a routerLink="/cliente/transferir" routerLinkActive="active">Transferir</a>
+       <a routerLink="/cliente/transferir" routerLinkActive="active">Transferir</a>
+       <a routerLink="/cliente/configuracoes" routerLinkActive="active">Configurações</a>
     </nav><main id="conteudo">
       @if (pending.attempt() && pending.attempt()?.customerId === auth.customerId()) {
         <p class="notice">Há uma transferência pendente de confirmação. <a routerLink="/cliente/transferir">Consultar ou retomar</a>.</p>

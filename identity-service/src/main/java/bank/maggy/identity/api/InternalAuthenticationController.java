@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -45,5 +46,15 @@ public class InternalAuthenticationController {
         } catch (IllegalArgumentException | CharacterCodingException ex) {
             throw AuthenticationService.unauthorized();
         }
+    }
+
+    @GetMapping("/internal/identity/customers/by-username/{username}")
+    @Operation(summary = "Localiza cliente pelo nome de usuário para transferência", security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "internalKey"))
+    public AuthenticationResponse customerByUsername(@RequestHeader(value = "X-Internal-Key", required = false) String key,
+                                                      @PathVariable String username) {
+        if (internalKey.length == 0 || key == null || !MessageDigest.isEqual(internalKey, key.getBytes(StandardCharsets.UTF_8)))
+            throw AuthenticationService.unauthorized();
+        var customer = authentication.findByUsername(username);
+        return new AuthenticationResponse(customer.id(), customer.passwordChangeRequired());
     }
 }

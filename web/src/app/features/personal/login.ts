@@ -31,7 +31,7 @@ export class CustomerLogin {
     this.busy.set(true); this.error.set('');
     const { username, password } = this.form.getRawValue();
     this.auth.login(username.trim(), password).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.form.controls.password.reset(); void this.router.navigate(['/cliente/conta']); },
+      next: result => { this.form.controls.password.reset(); void this.router.navigate([result.passwordChangeRequired ? '/cliente/configuracoes' : '/cliente/conta']); },
       error: error => { this.form.controls.password.reset(); this.error.set(errorMessage(error)); this.busy.set(false); },
     });
   }

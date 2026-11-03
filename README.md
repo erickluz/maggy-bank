@@ -12,7 +12,7 @@ O desenho, contratos, limitações e roteiro manual estão em [docs/gerenciament
 
 ## Área do cliente
 
-Em `/cliente/login`, clientes entram com o usuário e a senha fornecidos pelo administrador. Podem consultar conta, saldo e extrato, conferir destinatário pelo número da conta, transferir valores fictícios e consultar/imprimir comprovantes. As contas são abertas no cadastro administrativo; caso não exista conta, procure o administrador.
+Em `/cliente/login`, clientes entram com o usuário e a senha fornecidos pelo administrador. No primeiro acesso, precisam trocar a senha em **Configurações** antes de consultar a conta ou fazer transferências. Em Configurações podem alterar o nome de exibição e a senha. Podem consultar conta, saldo e extrato, conferir destinatário pelo número da conta ou pelo username único, transferir valores fictícios e consultar/imprimir comprovantes. As contas são abertas no cadastro administrativo; caso não exista conta, procure o administrador.
 
 Uma transferência com resposta incerta permanece pendente em memória nesta aba e pode ser retomada com o mesmo `requestId`. Guarde o identificador exibido antes de recarregar ou fechar: a tentativa em memória será perdida, embora seja possível consultar um comprovante pelo identificador depois de entrar novamente. Um comprovante não encontrado não prova que a operação falhou ou não está em andamento; verifique o extrato e peça apoio administrativo antes de iniciar outra transferência.
 

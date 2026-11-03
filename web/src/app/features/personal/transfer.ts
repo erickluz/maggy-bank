@@ -23,7 +23,7 @@ import { CustomerAuth, PendingTransfer, PersonalApi, Recipient } from '../../cor
   } @else {
     <section class="panel narrow">
       <form [formGroup]="form" (ngSubmit)="checkRecipient()">
-        <label>Conta de destino<input formControlName="destination" inputmode="numeric" maxlength="40" [readOnly]="busy()" required /></label>
+        <label>Conta ou usuário do destinatário<input formControlName="destination" maxlength="60" [readOnly]="busy()" required /></label>
         <label>Valor em reais<input formControlName="amount" inputmode="decimal" placeholder="Ex.: 12,50" [readOnly]="busy()" required /></label>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         <button [disabled]="form.invalid || busy()">{{ busy() ? 'Consultando…' : 'Conferir destinatário' }}</button>
@@ -55,7 +55,8 @@ export class CustomerTransfer {
     const cents = match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : NaN;
     if (!destination.trim() || !Number.isSafeInteger(cents) || cents <= 0) { this.error.set('Informe uma conta e um valor positivo com até duas casas decimais, sem separador de milhar.'); return; }
     this.busy.set(true);
-    this.api.recipient(destination.trim()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const lookup = destination.trim().match(/^\d+$/) ? this.api.recipient(destination.trim()) : this.api.recipientByUsername(destination.trim());
+    lookup.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: target => { this.recipient.set(target); this.amountCents.set(cents); this.busy.set(false); },
       error: error => { this.error.set(error instanceof HttpErrorResponse && error.status === 404 ? 'Conta de destino não encontrada.' : errorMessage(error)); this.busy.set(false); },
     });

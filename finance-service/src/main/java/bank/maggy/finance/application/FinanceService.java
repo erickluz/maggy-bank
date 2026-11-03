@@ -8,6 +8,7 @@ import bank.maggy.finance.domain.Money;
 import bank.maggy.finance.infrastructure.FinanceStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -15,8 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class FinanceService {
     private static final long INITIAL_CREDIT = 100_000;
     private final FinanceStore store;
+    private final bank.maggy.finance.IdentityClient identity;
 
-    public FinanceService(FinanceStore store) { this.store = store; }
+    @Autowired
+    public FinanceService(FinanceStore store, bank.maggy.finance.IdentityClient identity) { this.store = store; this.identity = identity; }
+    public FinanceService(FinanceStore store) { this(store, null); }
     public record Account(
             @Schema(description = "UUID interno da conta.") UUID accountId,
             @Schema(description = "Número da conta usado para recebimento.", example = "100001") String accountNumber,
@@ -68,6 +72,14 @@ public class FinanceService {
         Recipient recipient = store.recipient(number);
         if (recipient == null) throw notFound("Destinatário não encontrado.");
         return recipient;
+    }
+
+    public Recipient recipientByUsername(String username) {
+        if (username == null || !username.matches("[a-zA-Z0-9._-]{3,60}")) throw badRequest("Nome de usuário inválido.");
+        if (identity == null) throw new IllegalStateException("Cliente de identidade indisponível.");
+        Account account = store.accountByCustomer(identity.customerByUsername(username));
+        if (account == null) throw notFound("Destinatário não encontrado.");
+        return new Recipient(account.accountNumber(), account.displayName());
     }
 
     public List<StatementEntry> statement(UUID customerId) {

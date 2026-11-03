@@ -17,11 +17,20 @@ public class AuthenticationService {
     public AuthenticationService(CustomerRepository customers) { this.customers = customers; }
 
     public AuthenticationResponse authenticate(String username, String password) {
+        Customer customer = authenticateCustomer(username, password);
+        return new AuthenticationResponse(customer.id(), customer.passwordChangeRequired());
+    }
+
+    public Customer authenticateCustomer(String username, String password) {
         if (username == null || password == null || password.getBytes(StandardCharsets.UTF_8).length > 72)
             throw unauthorized();
         Customer customer = customers.findByUsername(username).orElseThrow(AuthenticationService::unauthorized);
         if (!passwords.matches(password, customer.passwordHash())) throw unauthorized();
-        return new AuthenticationResponse(customer.id());
+        return customer;
+    }
+
+    public Customer findByUsername(String username) {
+        return customers.findByUsername(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Destinatário não encontrado."));
     }
 
     public static ResponseStatusException unauthorized() {

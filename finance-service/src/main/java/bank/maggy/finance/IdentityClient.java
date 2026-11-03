@@ -27,7 +27,7 @@ public class IdentityClient {
         this.internalKey = internalKey;
     }
 
-    record Authentication(String customerId) { }
+    record Authentication(String customerId, boolean passwordChangeRequired) { }
 
     public UUID authenticate(String authorization) {
         try {
@@ -44,7 +44,26 @@ public class IdentityClient {
                     !result.customerId().matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
                 throw unavailable();
             }
+            if (result.passwordChangeRequired())
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Troque a senha inicial antes de acessar operações financeiras.");
             return UUID.fromString(result.customerId());
+        } catch (RestClientException ex) {
+            throw unavailable();
+        }
+    }
+
+    public UUID customerByUsername(String username) {
+        try {
+            Authentication result = client.get().uri("/internal/identity/customers/by-username/{username}", username)
+                    .header("X-Internal-Key", internalKey).retrieve()
+                    .onStatus(status -> status.value() == 401, (request, response) -> { throw unavailable(); })
+                    .onStatus(status -> status.value() == 404, (request, response) -> { throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Destinatário não encontrado."); })
+                    .onStatus(status -> status.value() != 200, (request, response) -> { throw unavailable(); })
+                    .body(Authentication.class);
+            if (result == null || result.customerId() == null) throw unavailable();
+            return UUID.fromString(result.customerId());
+        } catch (IllegalArgumentException ex) {
+            throw unavailable();
         } catch (RestClientException ex) {
             throw unavailable();
         }

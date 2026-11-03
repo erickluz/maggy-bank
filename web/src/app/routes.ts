@@ -12,6 +12,7 @@ export const routes: Routes = [
       { path: 'conta', loadComponent: () => import('./features/personal/account').then(m => m.CustomerAccount) },
       { path: 'extrato', loadComponent: () => import('./features/personal/statement').then(m => m.CustomerStatement) },
       { path: 'transferir', loadComponent: () => import('./features/personal/transfer').then(m => m.CustomerTransfer) },
+      { path: 'configuracoes', loadComponent: () => import('./features/personal/settings').then(m => m.CustomerSettings) },
       { path: 'comprovantes/:requestId', loadComponent: () => import('./features/personal/receipt').then(m => m.CustomerReceipt) },
       { path: '', pathMatch: 'full', redirectTo: 'conta' },
     ],

@@ -22,7 +22,7 @@ public class CustomerService {
 
     public CustomerResponse create(CustomerRequest request) {
         Customer customer = new Customer(UUID.randomUUID(), request.displayName().trim(), request.username(),
-                encode(request.password()), "READY");
+                encode(request.password()), "READY", false);
         try { customers.insert(customer); }
         catch (DuplicateKeyException ex) { throw conflict(); }
         return response(customer);
@@ -34,7 +34,7 @@ public class CustomerService {
 
     public CustomerResponse update(UUID id, CustomerRequest request) {
         Customer existing = find(id);
-        Customer updated = new Customer(id, request.displayName().trim(), request.username(), encode(request.password()), existing.accountStatus());
+        Customer updated = new Customer(id, request.displayName().trim(), request.username(), encode(request.password()), existing.accountStatus(), false);
         try {
             if (customers.update(updated) == 0) throw notFound();
         } catch (DuplicateKeyException ex) { throw conflict(); }

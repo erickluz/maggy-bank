@@ -67,8 +67,8 @@ public class AdministrativeCustomers {
                 return false;
             }
             UUID id = UUID.randomUUID();
-            int changed = jdbc.update("INSERT INTO customer(id, display_name, username, password_hash, account_status, creation_request_id, creation_display_name, creation_username) "
-                            + "VALUES (?, ?, ?, ?, 'PENDING', ?, ?, ?) ON CONFLICT (username) DO NOTHING",
+            int changed = jdbc.update("INSERT INTO customer(id, display_name, username, password_hash, account_status, password_change_required, creation_request_id, creation_display_name, creation_username) "
+                            + "VALUES (?, ?, ?, ?, 'PENDING', TRUE, ?, ?, ?) ON CONFLICT (username) DO NOTHING",
                     id, name, request.username(), hash, request.requestId(), name, request.username());
             if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Nome de usuário já utilizado.");
             audit(actor, id, "CUSTOMER_CREATED");

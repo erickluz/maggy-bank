@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: Maggy Bank Identity API (cliente e legado)
-  version: 0.2.0
-  description: Cadastro/CRUD público legado desativados. Gerenciamento autenticado e abertura imediata estão em management.yaml. Login de cliente continua sem token ou sessão.
+  version: 0.3.0
+  description: Cadastro/CRUD público legado desativados. Login de cliente usa Basic em memória, sem token ou sessão.
 paths:
   /api/identity/register:
     post:
@@ -46,7 +46,7 @@ paths:
                 password: { type: string, format: password }
       responses:
         '200':
-          description: Cliente autenticado, sem token ou sessão
+          description: Cliente autenticado, sem token ou sessão. A senha inicial exige troca antes de operações financeiras.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthenticationResponse' }
@@ -63,11 +63,29 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthenticationResponse' }
         '401': { description: Credenciais ou chave interna inválidas }
-  /api/identity/me:
+  /api/identity/profile:
     get:
-      summary: Não implementado para cliente
+      summary: Consulta o próprio perfil
+      security: [{ basicAuth: [] }]
       responses:
-        '501': { description: Identificação do cliente pendente }
+        '200':
+          description: Perfil do cliente
+          content: { application/json: { schema: { $ref: '#/components/schemas/Profile' } } }
+    patch:
+      summary: Altera o nome de exibição do próprio perfil
+      security: [{ basicAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [displayName], properties: { displayName: { type: string, maxLength: 120 } } } } }
+      responses: { '200': { description: Perfil atualizado } }
+  /api/identity/profile/password:
+    patch:
+      summary: Altera a própria senha, liberando o primeiro acesso
+      security: [{ basicAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [newPassword], properties: { newPassword: { type: string, format: password, minLength: 8, maxLength: 72 } } } } }
+      responses: { '200': { description: Senha alterada } }
 components:
   securitySchemes:
     basicAuth: { type: http, scheme: basic }
@@ -75,9 +93,18 @@ components:
   schemas:
     AuthenticationResponse:
       type: object
-      required: [customerId]
+      required: [customerId, passwordChangeRequired]
       properties:
         customerId: { type: string, format: uuid }
+        passwordChangeRequired: { type: boolean }
+    Profile:
+      type: object
+      required: [customerId, displayName, username, passwordChangeRequired]
+      properties:
+        customerId: { type: string, format: uuid }
+        displayName: { type: string }
+        username: { type: string }
+        passwordChangeRequired: { type: boolean }
     ApiError:
       type: object
       required: [timestamp, status, message, path, errors]

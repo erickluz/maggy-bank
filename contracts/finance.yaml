@@ -68,6 +68,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Recipient'
+  /api/finance/recipients:
+    get:
+      summary: Confere titular pelo nome de usuário único
+      security: [{ basicAuth: [] }]
+      parameters:
+        - in: query
+          name: username
+          required: true
+          schema: { type: string, pattern: '^[a-zA-Z0-9._-]{3,60}$' }
+      responses:
+        '200':
+          description: Destinatário
+          content: { application/json: { schema: { $ref: '#/components/schemas/Recipient' } } }
   /api/finance/transfers:
     post:
       summary: Executa transferência interna idempotente
