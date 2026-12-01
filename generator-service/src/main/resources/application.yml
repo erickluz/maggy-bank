@@ -1,0 +1,16 @@
+server:
+  port: 8084
+  error:
+    include-message: always
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/maggy_generator}
+    username: ${DB_USER:maggy_generator}
+    password: ${DB_PASSWORD:}
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

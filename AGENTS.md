@@ -13,7 +13,8 @@
 
 ## Fronteiras e invariantes
 
-- Três projetos Maven independentes, Java 21/Spring Boot, sem POM raiz nem Maven Wrapper. Cada serviço é dono de seu banco PostgreSQL e de `src/main/resources/db/migration/`; persistência usa `JdbcTemplate`, não JPA.
+- Quatro projetos Maven independentes, Java 21/Spring Boot, sem POM raiz nem Maven Wrapper. Cada serviço é dono de seu banco PostgreSQL e de `src/main/resources/db/migration/`; persistência usa `JdbcTemplate`, não JPA.
+- O gerador tem banco próprio, começa pausado e seus controles não exigem autenticação; as APIs financeiras continuam exigindo credenciais pessoais. Leia `docs/gerador-transacoes.md`. Somente contas fictícias configuradas explicitamente são elegíveis, e intenções incertas mantêm UUID e dados para reconciliação.
 - No financeiro, `api/FinanceController` chama `application/FinanceService`, que concentra as transações e usa `infrastructure/FinanceStore`. Valores são centavos inteiros (`domain/Money`), não valores decimais em reais.
 - Preserve a atomicidade entre saldos, transferência e extratos. A concorrência depende de locks PostgreSQL: advisory locks por cliente/tentativa e `FOR UPDATE` nas duas contas em ordem de UUID. A mesma `requestId` com outros dados retorna conflito. Consulta pessoal de comprovante usa `requestId`; detalhe administrativo usa `transferId`.
 

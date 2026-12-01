@@ -16,6 +16,10 @@ Em `/cliente/login`, clientes entram com o usuário e a senha fornecidos pelo ad
 
 Uma transferência com resposta incerta permanece pendente em memória nesta aba e pode ser retomada com o mesmo `requestId`. Guarde o identificador exibido antes de recarregar ou fechar: a tentativa em memória será perdida, embora seja possível consultar um comprovante pelo identificador depois de entrar novamente. Um comprovante não encontrado não prova que a operação falhou ou não está em andamento; verifique o extrato e peça apoio administrativo antes de iniciar outra transferência.
 
+## Gerador de transações fictícias
+
+O gerador inicia pausado e usa somente contas de simulação explicitamente preparadas. Para configuração, limites, reconciliação e segurança das credenciais, consulte [docs/gerador-transacoes.md](docs/gerador-transacoes.md). A configuração inicial de contas é obrigatória antes de iniciar a geração.
+
 ## Executar localmente
 
 Requer Docker Compose:
@@ -52,7 +56,7 @@ Acesse `http://localhost`. Somente o proxy publica porta. Serviços e PostgreSQL
 
 ## Desenvolvimento e verificação
 
-Três projetos independentes, Java 21/Maven, PostgreSQL, Flyway e `JdbcTemplate`. Não há POM raiz ou Maven Wrapper.
+Quatro projetos independentes, Java 21/Maven, PostgreSQL, Flyway e `JdbcTemplate`. Não há POM raiz ou Maven Wrapper.
 
 ```powershell
 mvn -f users-service/pom.xml "-Dmaven.test.skip=true" package

@@ -1,0 +1,4 @@
+{
+  "/api/generator": { "target": "http://localhost:8084", "secure": false },
+  "/api/generator/**": { "target": "http://localhost:8084", "secure": false }
+}

@@ -1,0 +1,93 @@
+openapi: 3.0.3
+info:
+  title: Gerador de transações fictícias
+  version: 0.1.0
+  description: Controles do gerador sem autenticação. Inicia pausado; as operações financeiras continuam autenticadas pelas contas fictícias configuradas.
+servers:
+  - url: /
+paths:
+  /api/generator:
+    get:
+      summary: Consulta estado, contadores e operações recentes
+      responses:
+        '200': { description: Estado atual, content: { application/json: { schema: { $ref: '#/components/schemas/Status' } } } }
+  /api/generator/operations:
+    get:
+      summary: Consulta intenções paginadas em ordem decrescente de criação
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200': { description: Lista de intenções }
+        '400': { description: Paginação inválida }
+  /api/generator/start:
+    post:
+      summary: Valida contas configuradas e inicia a geração
+      responses:
+        '200': { description: Estado atual, content: { application/json: { schema: { $ref: '#/components/schemas/Status' } } } }
+        '409': { description: Contas não configuradas ou indisponíveis }
+  /api/generator/pause:
+    post:
+      summary: Impede novas intenções sem cancelar operações em andamento
+      responses:
+        '200': { description: Estado atual, content: { application/json: { schema: { $ref: '#/components/schemas/Status' } } } }
+  /api/generator/rate:
+    put:
+      summary: Altera a taxa-alvo para as próximas intenções
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetPerMinute]
+              properties:
+                targetPerMinute: { type: integer, minimum: 1, maximum: 60 }
+      responses:
+        '200': { description: Estado atual, content: { application/json: { schema: { $ref: '#/components/schemas/Status' } } } }
+        '400': { description: Taxa inválida }
+  /api/generator/reconcile/{requestId}:
+    post:
+      summary: Consulta comprovante e pode repetir a mesma intenção incerta
+      description: 404 de comprovante não prova falha. A repetição usa os mesmos dados e identificador, no máximo três envios e intervalo mínimo de cinco segundos.
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Reconciliação iniciada, content: { application/json: { schema: { $ref: '#/components/schemas/Status' } } } }
+        '404': { description: Intenção não encontrada no gerador }
+        '409': { description: Estado, espera, configuração ou capacidade impede reconciliação }
+components:
+  schemas:
+    Status:
+      type: object
+      properties:
+        state: { type: string, enum: [PAUSED, RUNNING] }
+        targetPerMinute: { type: integer }
+        minPerMinute: { type: integer }
+        maxPerMinute: { type: integer }
+        effectivePerMinute: { type: number, nullable: true, description: Não medido nesta versão. }
+        inFlight: { type: integer }
+        started: { type: integer, format: int64 }
+        completed: { type: integer, format: int64 }
+        rejected: { type: integer, format: int64 }
+        uncertain: { type: integer, format: int64 }
+        eligibleAccounts: { type: integer }
+        blockedReason: { type: string, nullable: true }
+        persistence: { type: string, enum: [DURABLE] }
+        observationStartedAt: { type: string, format: date-time }
+        lastError: { type: string, nullable: true }
+        operations:
+          type: array
+          items:
+            type: object
+            properties:
+              requestId: { type: string, format: uuid }
+              sourceNumber: { type: string }
+              destinationNumber: { type: string }
+              amountCents: { type: integer, format: int64 }
+              state: { type: string, enum: [IN_FLIGHT, COMPLETED, REJECTED, UNCERTAIN] }
+              attempts: { type: integer }
+              createdAt: { type: string, format: date-time }
+              updatedAt: { type: string, format: date-time }
+              nextRetryAt: { type: string, format: date-time, nullable: true }
+              result: { type: string, nullable: true }

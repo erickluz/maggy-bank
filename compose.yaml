@@ -58,12 +58,33 @@ services:
       postgres:
         condition: service_healthy
 
+  generator:
+    build: ./generator-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/maggy_generator
+      DB_USER: maggy_generator
+      DB_PASSWORD: ${GENERATOR_DB_PASSWORD:-local-generator-password}
+      FINANCE_URL: http://finance:8082
+      GENERATOR_ACCOUNTS_FILE: /run/generator/accounts.json
+    volumes:
+      - ./generator-config:/run/generator:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      finance:
+        condition: service_healthy
+
   web:
     build: ./web
     depends_on:
       - identity
       - finance
       - users
+
+  generator-web:
+    build: ./generator-web
+    depends_on:
+      - generator
 
   proxy:
     image: nginx:1.27-alpine
@@ -76,6 +97,8 @@ services:
       - identity
       - finance
       - users
+      - generator
+      - generator-web
 
 volumes:
   postgres_data:
