@@ -53,6 +53,7 @@ paths:
   /api/finance/recipients/{accountNumber}:
     get:
       summary: Confere titular de uma conta de destino
+      description: O nome é o armazenado na conta financeira e pode divergir do cadastro atual.
       security: [{ basicAuth: [] }]
       parameters:
         - in: path
@@ -71,6 +72,7 @@ paths:
   /api/finance/recipients:
     get:
       summary: Confere titular pelo nome de usuário único
+      description: O username é resolvido na identidade; o nome vem da conta financeira e pode divergir do cadastro atual.
       security: [{ basicAuth: [] }]
       parameters:
         - in: query
@@ -136,7 +138,7 @@ components:
         accountId: { type: string, format: uuid }
         accountNumber: { type: string }
         customerId: { type: string, format: uuid }
-        displayName: { type: string }
+        displayName: { type: string, description: Nome armazenado na conta financeira; pode divergir do cadastro atual. }
         balanceCents: { type: integer, format: int64 }
         currency: { type: string, enum: [BRL] }
     Recipient:
@@ -144,7 +146,7 @@ components:
       required: [accountNumber, displayName]
       properties:
         accountNumber: { type: string }
-        displayName: { type: string }
+        displayName: { type: string, description: Nome armazenado na conta financeira; pode divergir do cadastro atual. }
     TransferRequest:
       type: object
       required: [requestId, destinationAccountNumber, amountCents]
@@ -159,9 +161,9 @@ components:
         transferId: { type: string, format: uuid }
         requestId: { type: string, format: uuid }
         sourceAccountNumber: { type: string }
-        sourceDisplayName: { type: string }
+        sourceDisplayName: { type: string, description: Nome armazenado na conta de origem no momento da operação; pode divergir do cadastro atual. }
         destinationAccountNumber: { type: string }
-        destinationDisplayName: { type: string }
+        destinationDisplayName: { type: string, description: Nome armazenado na conta de destino no momento da operação; pode divergir do cadastro atual. }
         amountCents: { type: integer, format: int64 }
         currency: { type: string, enum: [BRL] }
         completedAt: { type: string, format: date-time }
@@ -174,4 +176,4 @@ components:
         amountCents: { type: integer, format: int64, description: Signed cents }
         balanceAfterCents: { type: integer, format: int64 }
         occurredAt: { type: string, format: date-time }
-        description: { type: string }
+        description: { type: string, description: Descrição da operação com nomes financeiros armazenados no momento da transferência quando aplicável. }

@@ -8,8 +8,8 @@
 - `contracts/*.yaml` são contratos REST manuais; o Swagger em execução vem das anotações Java. Ao alterar uma interface HTTP, sincronize contratos, anotações e consumidores.
 - Administradores usam HTTP Basic, validado em cada chamada no `users-service` por uma interface interna com `X-Internal-Key`. A SPA guarda credenciais somente em memória. Provisionamento e desativação ficam fora da interface; consulte o procedimento em `docs/gerenciamento.md`.
 - O cadastro administrativo gera senha aleatória (retornada uma vez), persiste PENDING e tenta abrir conta imediatamente. `requestId` impede duplicação de cadastro; abertura interna é idempotente por `customerId` e credita 100000 centavos uma única vez. Retome falhas pelo mesmo cliente, sem apagar cadastro. READY histórico não prova existência de conta.
-- Cadastro e CRUD públicos legados estão bloqueados; use `/api/admin/customers`. `/api/identity/me` continua não implementado. Login pessoal ainda retorna apenas `customerId`; rotas pessoais financeiras usam Basic validado na identidade, separado das credenciais administrativas.
-- A SPA atual oferece somente gerenciamento, sem área do cliente ou gateway. O Nginx é proxy de infraestrutura. Os módulos Angular ficam em `web/src/app/`; edições cadastrais não alteram dados financeiros históricos.
+- Cadastro e CRUD públicos legados estão bloqueados; use `/api/admin/customers`. `/api/identity/me` continua não implementado. Login pessoal retorna `customerId` e `passwordChangeRequired`; a senha inicial deve ser trocada antes das operações financeiras. As rotas pessoais financeiras usam Basic validado na identidade, separado das credenciais administrativas.
+- A SPA atual oferece áreas pessoal e administrativa, sem API Gateway. O Nginx é proxy de infraestrutura. Os módulos Angular ficam em `web/src/app/`; edições cadastrais não alteram dados financeiros históricos.
 
 ## Fronteiras e invariantes
 

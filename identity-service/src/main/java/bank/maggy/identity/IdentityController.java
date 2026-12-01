@@ -36,8 +36,8 @@ public class IdentityController {
     }
 
     @PostMapping("/api/identity/login")
-    @Operation(summary = "Autentica cliente", description = "Confere usuário e senha no serviço de identidade e retorna o identificador do cliente. Não cria sessão nem emite token.")
-    @ApiResponse(responseCode = "200", description = "Credenciais válidas; retorna o identificador do cliente.")
+    @Operation(summary = "Autentica cliente", description = "Confere usuário e senha no serviço de identidade e retorna customerId e passwordChangeRequired. A senha inicial deve ser alterada antes das operações financeiras. Não cria sessão nem emite token.")
+    @ApiResponse(responseCode = "200", description = "Credenciais válidas; retorna customerId e passwordChangeRequired.")
     @ApiResponse(responseCode = "400", description = "JSON ausente ou inválido.")
     @ApiResponse(responseCode = "401", description = "Usuário ou senha inválidos.")
     public AuthenticationResponse login(@RequestBody LoginRequest body) {

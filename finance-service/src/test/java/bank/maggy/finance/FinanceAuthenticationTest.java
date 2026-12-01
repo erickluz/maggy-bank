@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(FinanceAuthentication.class)
 class FinanceAuthenticationTest {
     @Autowired MockMvc mvc;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean FinanceService service;
     @MockitoBean IdentityClient identity;
     private static final String BASIC = "Basic dXNlcjpwYXNz";

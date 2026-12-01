@@ -11,6 +11,7 @@ import { PersonalApi } from '../../core/personal';
   @if (busy()) { <p role="status">Carregando conta…</p> }
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
   @if (account(); as data) { <section class="panel narrow"><h2>Olá, {{ data.displayName }}</h2>
+    <p class="muted">O nome acima é o registrado na conta financeira e pode divergir do cadastro atual.</p>
     <p>Conta {{ data.accountNumber }}</p><p>Saldo disponível</p><p class="amount">{{ data.balanceCents / 100 | currency:'BRL' }}</p>
     <div class="actions"><a class="button" routerLink="/cliente/transferir">Transferir</a><a routerLink="/cliente/extrato">Ver extrato</a></div>
   </section> }
@@ -25,7 +26,13 @@ export class CustomerAccount {
     this.busy.set(true); this.error.set('');
     this.api.account().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: data => { this.account.set(data); this.busy.set(false); },
-      error: error => { this.account.set(null); this.error.set(error instanceof HttpErrorResponse && error.status === 404 ? 'Conta não encontrada. Solicite ao administrador a verificação da abertura.' : errorMessage(error)); this.busy.set(false); },
+      error: error => {
+        this.account.set(null);
+        if (error instanceof HttpErrorResponse && error.status === 404) this.error.set('Conta não encontrada. Solicite ao administrador a verificação da abertura.');
+        else if (error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status)) this.error.set(`${errorMessage(error)} A indisponibilidade não significa que a conta não exista.`);
+        else this.error.set(errorMessage(error));
+        this.busy.set(false);
+      },
     });
   }
 }

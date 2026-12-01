@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SwaggerHttpTest {
     @Autowired TestRestTemplate http;
     @MockitoBean FinanceStore store;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
     void servesSwaggerAndOpenApiOnApplicationPort() {

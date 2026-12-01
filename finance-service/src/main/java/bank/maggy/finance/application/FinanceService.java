@@ -25,23 +25,23 @@ public class FinanceService {
             @Schema(description = "UUID interno da conta.") UUID accountId,
             @Schema(description = "Número da conta usado para recebimento.", example = "100001") String accountNumber,
             @Schema(description = "UUID do cliente proprietário na identidade.") UUID customerId,
-            @Schema(description = "Nome fictício do titular.", example = "Maria Silva") String displayName,
+            @Schema(description = "Nome armazenado na conta financeira; pode divergir do cadastro atual.", example = "Maria Silva") String displayName,
             @Schema(description = "Saldo em centavos inteiros; 100000 corresponde a R$ 1.000,00.", example = "100000") long balanceCents,
             @Schema(description = "Moeda da conta simulada.", example = "BRL") String currency) { }
     public record Recipient(@Schema(description = "Número da conta de destino.", example = "100002") String accountNumber,
-                            @Schema(description = "Nome fictício do titular do destino.") String displayName) { }
+                            @Schema(description = "Nome armazenado na conta financeira de destino; pode divergir do cadastro atual.") String displayName) { }
     public record StatementEntry(@Schema(description = "Identificador do lançamento ou operação.") UUID operationId,
                                  @Schema(description = "Tipo do lançamento, como OPENING_CREDIT, TRANSFER_IN ou TRANSFER_OUT.") String type,
                                  @Schema(description = "Valor em centavos com sinal: positivo para entrada e negativo para saída.", example = "-1250") long amountCents,
                                  @Schema(description = "Saldo em centavos após o lançamento.") long balanceAfterCents,
                                  @Schema(description = "Data e hora da operação em UTC.") Instant occurredAt,
-                                 @Schema(description = "Descrição legível do lançamento.") String description) { }
+                                 @Schema(description = "Descrição da operação com nomes financeiros armazenados no momento da transferência, quando aplicável.") String description) { }
     public record Receipt(@Schema(description = "UUID da transferência concluída.") UUID transferId,
                           @Schema(description = "UUID escolhido para identificar a tentativa.") UUID requestId,
                           @Schema(description = "Número da conta remetente.") String sourceAccountNumber,
-                          @Schema(description = "Nome do remetente no momento da transferência.") String sourceDisplayName,
+                          @Schema(description = "Nome armazenado na conta de origem no momento da transferência; pode divergir do cadastro atual.") String sourceDisplayName,
                           @Schema(description = "Número da conta destinatária.") String destinationAccountNumber,
-                          @Schema(description = "Nome do destinatário no momento da transferência.") String destinationDisplayName,
+                          @Schema(description = "Nome armazenado na conta de destino no momento da transferência; pode divergir do cadastro atual.") String destinationDisplayName,
                           @Schema(description = "Valor transferido em centavos.", example = "1250") long amountCents,
                           @Schema(description = "Moeda simulada.", example = "BRL") String currency,
                           @Schema(description = "Data e hora de conclusão em UTC.") Instant completedAt) { }

@@ -12,6 +12,7 @@ import { CustomerAuth, PersonalApi, Profile } from '../../core/personal';
     <h2>Dados pessoais</h2>
     <form [formGroup]="profileForm" (ngSubmit)="saveName()">
       <label>Nome de exibição<input formControlName="displayName" maxlength="120" required /></label>
+      <p class="muted">Este é o nome do cadastro atual. A conta financeira, a conferência de destinatário e os comprovantes continuam com o nome registrado na conta, que pode ser outro.</p>
       <label>Usuário<input [value]="profile()?.username ?? ''" readonly /></label>
       @if (nameMessage()) { <p [class.error]="nameError()" role="alert">{{ nameMessage() }}</p> }
       <button [disabled]="profileForm.invalid || busy()">Salvar nome</button>
@@ -36,7 +37,7 @@ export class CustomerSettings {
   constructor() { this.api.profile().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: profile => { this.profile.set(profile); this.profileForm.controls.displayName.setValue(profile.displayName); }, error: error => this.nameMessage.set(errorMessage(error)) }); }
   saveName() {
     if (this.profileForm.invalid || this.busy()) return; this.busy.set(true); this.nameMessage.set('');
-    this.api.updateProfile(this.profileForm.getRawValue().displayName).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: profile => { this.profile.set(profile); this.nameMessage.set('Nome atualizado.'); this.nameError.set(false); this.busy.set(false); }, error: error => { this.nameMessage.set(errorMessage(error)); this.nameError.set(true); this.busy.set(false); } });
+    this.api.updateProfile(this.profileForm.getRawValue().displayName).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: profile => { this.profile.set(profile); this.nameMessage.set('Nome cadastral atualizado. A conta financeira e os comprovantes mantêm o nome registrado na conta.'); this.nameError.set(false); this.busy.set(false); }, error: error => { this.nameMessage.set(errorMessage(error)); this.nameError.set(true); this.busy.set(false); } });
   }
   savePassword() {
     if (this.passwordForm.invalid || this.busy()) return;

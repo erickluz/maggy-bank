@@ -17,6 +17,8 @@ import static org.hamcrest.Matchers.containsString;
 @AutoConfigureMockMvc
 class OpenApiTest {
     @Autowired MockMvc mvc;
+    @MockitoBean org.springframework.transaction.support.TransactionTemplate transaction;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean CustomerRepository customers;
 
     @Test
@@ -24,13 +26,10 @@ class OpenApiTest {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/identity/register'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/identity/customers'].get").exists())
-                .andExpect(jsonPath("$.paths['/api/identity/customers/{id}'].put").exists())
                 .andExpect(jsonPath("$.paths['/api/identity/login'].post").exists())
                 .andExpect(jsonPath("$.paths['/internal/identity/authenticate'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/identity/me'].get").exists())
-                .andExpect(jsonPath("$.paths['/api/identity/register'].post.description", containsString("não solicita")))
-                .andExpect(jsonPath("$.paths['/api/identity/customers/{id}'].delete.description", containsString("financeiro")))
+                .andExpect(jsonPath("$.paths['/api/identity/register'].post.description", containsString("Bloqueado")))
                 .andExpect(jsonPath("$.components.schemas.CustomerRequest.properties.password.description", containsString("72 bytes")));
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
     }

@@ -22,8 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {"spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration", "maggy.internal-key=test-key"})
 @AutoConfigureMockMvc
+// Exercita controladores legados isoladamente; as rotas reais permanecem bloqueadas.
 class IdentityBoundaryTest {
     @Autowired MockMvc mvc;
+    @MockitoBean AdministrativeAccess administrativeAccess;
+    @MockitoBean org.springframework.transaction.support.TransactionTemplate transaction;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean CustomerRepository customers;
 
     private String body(String name, String username, String password) {

@@ -7,7 +7,7 @@ Uma SPA Angular em `web/` atende o gerenciamento e a área do cliente. Não há 
 - Administradores criam, consultam e editam o nome de exibição dos clientes.
 - Transações são somente consultadas: conta, saldo, extrato, transferências e comprovantes. Não há estorno, aprovação ou alteração de saldo.
 - Usuários administrativos são provisionados fora da interface.
-- Não são adicionados testes automatizados neste incremento. Builds e roteiro manual são as verificações de entrega.
+- Não foram adicionados testes automatizados no incremento de gerenciamento; seus registros de verificação estão preservados abaixo e não comprovam alterações posteriores.
 - Todos os valores são fictícios, em centavos de BRL.
 
 ## Responsabilidades e autenticação
@@ -38,7 +38,7 @@ A identidade persiste o cadastro em `PENDING` e chama imediatamente `POST /inter
 
 A ação administrativa de retomar usa o mesmo `customerId` e a abertura idempotente existente. Falha não exclui cadastro. Falha na atualização local após abertura também pode ser recuperada pela mesma operação. Nenhuma chamada interna parte do navegador. Os `READY` históricos não comprovam conta: o detalhe sempre consulta o financeiro e distingue 404 de indisponibilidade.
 
-Edição altera apenas nome de exibição na identidade, não username, senha ou nome histórico da conta/transferências. Exclusão física não está disponível. As alterações cadastrais são auditadas no mesmo commit; consultas financeiras e autenticação também deixam eventos sem credenciais.
+Edição altera apenas nome de exibição na identidade, não username, senha ou nome armazenado na conta financeira. Consultas de destinatário por número ou username retornam esse nome da conta; o username é resolvido pela identidade. Transferências posteriores registram nos comprovantes e nas descrições os nomes financeiros armazenados no momento da operação, que podem divergir do cadastro atual. Comprovantes anteriores não são alterados. Exclusão física não está disponível. As alterações cadastrais são auditadas no mesmo commit; consultas financeiras e autenticação também deixam eventos sem credenciais.
 
 ## Interface e contratos
 
@@ -48,7 +48,9 @@ Rotas Angular: `/login`, `/gerenciamento/clientes`, `/gerenciamento/clientes/nov
 
 O formulário consulta e mostra o destinatário antes da confirmação. Uma tentativa é criada com UUID e permanece em memória até receber resultado conclusivo; após falha incerta ou navegação, retomar envia os mesmos dados e UUID. A ausência de comprovante não comprova falha, pois a operação pode estar em andamento. Recarregar ou fechar perde a tentativa em memória e as credenciais; o navegador avisa enquanto houver tentativa pendente. O usuário deve guardar o identificador exibido para consultar comprovante depois e, se não encontrado, verificar o extrato e buscar apoio administrativo antes de enviar outra transferência. Não há recuperação automática após fechamento nem persistência local da tentativa.
 
-### Verificação da área pessoal
+### Registro histórico de verificação da área pessoal (data não registrada)
+
+Este registro não valida a etapa 1 de coerência.
 
 Build `npm run build` executado com sucesso. A jornada no navegador e a integração com os serviços não foram executadas nesta alteração. Para aceite manual, criar dois clientes com contas e verificar: login pessoal e separação do administrativo; saldo e extrato; conferência de destinatário e transferência com comprovante e saldos atualizados; saldo insuficiente, conta inexistente e identidade/financeiro indisponíveis; perda de resposta e retomada com o mesmo UUID sem duplicação; consulta de comprovante restrita à origem; recarga e saída exigindo novo login. Conferir também a exibição em dispositivo móvel e impressão.
 
@@ -80,7 +82,9 @@ O comando cria ou atualiza o usuário, substitui o hash e o ativa. Remova a vari
 
 Sem a execução deste roteiro e sem PostgreSQL real, um build bem-sucedido não comprova a jornada distribuída.
 
-## Verificação realizada neste incremento
+## Registro histórico de verificação do gerenciamento (data não registrada)
+
+Os resultados abaixo referem-se à versão então verificada, não à etapa 1 de coerência.
 
 - Os três serviços passaram por `mvn -f <serviço>/pom.xml "-Dmaven.test.skip=true" package`.
 - A SPA passou por `npm run build`, incluindo checagem estrita dos templates e rotas carregadas sob demanda.

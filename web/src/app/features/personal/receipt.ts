@@ -15,6 +15,7 @@ import { CustomerAuth, PendingTransfer, PersonalApi } from '../../core/personal'
   @if (receipt(); as data) { <section class="panel receipt"><p class="amount">{{ data.amountCents / 100 | currency:'BRL' }}</p><p>Concluída em {{ data.completedAt | date:'dd/MM/yyyy HH:mm:ss' }}</p>
     <h2>Origem</h2><p>{{ data.sourceDisplayName }} · Conta {{ data.sourceAccountNumber }}</p>
     <h2>Destino</h2><p>{{ data.destinationDisplayName }} · Conta {{ data.destinationAccountNumber }}</p>
+    <p class="muted">Os nomes são os registrados nas contas financeiras na operação. Eles podem divergir do cadastro atual.</p>
     <dl><dt>Transferência</dt><dd class="identifier">{{ data.transferId }}</dd><dt>Identificador da tentativa</dt><dd class="identifier">{{ data.requestId }}</dd></dl>
     <button class="no-print" (click)="print()">Imprimir comprovante</button></section> }
 ` })
@@ -28,7 +29,13 @@ export class CustomerReceipt {
     this.busy.set(true); this.error.set(''); this.receipt.set(null);
     const id = this.route.snapshot.paramMap.get('requestId') ?? '';
     this.api.receipt(id).pipe(takeUntilDestroyed(this.destroyRef), catchError(error => {
-      this.error.set(error instanceof HttpErrorResponse && error.status === 404 ? 'Comprovante não encontrado. A tentativa ainda pode estar em andamento; retome-a com o mesmo identificador.' : errorMessage(error));
+      const unavailable = error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
+      const missing = error instanceof HttpErrorResponse && error.status === 404;
+      this.error.set(missing
+        ? `Comprovante não encontrado para o identificador ${id}. A ausência não prova falha nem que não haja operação em andamento. Guarde esse identificador, consulte o extrato e peça apoio administrativo antes de outra tentativa. Se a tentativa ainda estiver nesta aba, retome-a com o mesmo identificador.`
+        : unavailable
+          ? `${errorMessage(error)} Isso é indisponibilidade do serviço, não a confirmação de que o comprovante não existe. Guarde o identificador ${id} e consulte de novo.`
+          : errorMessage(error));
       this.busy.set(false); return EMPTY;
     })).subscribe(data => {
       const attempt = this.pending.attempt();

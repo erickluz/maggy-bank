@@ -22,6 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class AuthenticationApiTest {
     @Autowired MockMvc mvc;
+    @MockitoBean org.springframework.transaction.support.TransactionTemplate transaction;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean CustomerRepository customers;
 
     private String basic(String value) {

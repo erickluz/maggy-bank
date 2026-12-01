@@ -74,7 +74,7 @@ public class FinanceController {
     public List<FinanceService.StatementEntry> statement(@Parameter(hidden = true) @RequestAttribute(FinanceAuthentication.CUSTOMER_ID) UUID customerId) { return service.statement(customerId); }
 
     @GetMapping("/api/finance/recipients/{number}")
-    @Operation(summary = "Consulta destinatário", description = "Obtém o nome do titular a partir do número da conta de destino, antes da confirmação da transferência.", security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "Consulta destinatário", description = "Obtém o nome armazenado na conta financeira de destino, que pode divergir do cadastro atual, antes da confirmação da transferência.", security = @SecurityRequirement(name = "basicAuth"))
     @ApiResponse(responseCode = "200", description = "Número e nome do destinatário.")
     @ApiResponse(responseCode = "401", description = "Credenciais ausentes ou inválidas.")
     @ApiResponse(responseCode = "503", description = "Identidade indisponível ou com resposta inválida.")
@@ -83,7 +83,7 @@ public class FinanceController {
     }
 
     @GetMapping("/api/finance/recipients")
-    @Operation(summary = "Consulta destinatário por nome de usuário", description = "Resolve o username único do cliente para sua conta antes da confirmação da transferência.", security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "Consulta destinatário por nome de usuário", description = "Resolve o username na identidade e retorna o nome armazenado na conta financeira, que pode divergir do cadastro atual.", security = @SecurityRequirement(name = "basicAuth"))
     public FinanceService.Recipient recipientByUsername(@RequestParam String username) { return service.recipientByUsername(username); }
 
     @PostMapping("/api/finance/transfers")

@@ -19,7 +19,7 @@ import { Pagination } from '../../shared/pagination';
       <section class="panel"><h2>{{ client.displayName }}</h2><dl><dt>Identificador</dt><dd class="identifier">{{ client.customerId }}</dd><dt>Usuário</dt><dd>{{ client.username }}</dd><dt>Estado cadastral da abertura</dt><dd>{{ client.accountStatus }}</dd></dl>
         @if (auth.has('customers:update')) {
           <form class="inline-form" [formGroup]="form" (ngSubmit)="save()"><label>Nome de exibição<input formControlName="displayName" maxlength="120" required /></label><button [disabled]="busy() || form.invalid">Salvar nome</button></form>
-          <p class="muted">A edição não altera usuário, senha, nome da conta nem comprovantes históricos.</p>
+          <p class="muted">A edição altera só o cadastro atual. Usuário, senha, o nome registrado na conta financeira e os comprovantes históricos permanecem. Consultas de destinatário e transferências seguintes usam o nome da conta, que pode divergir deste cadastro.</p>
         }
       </section>
       @if (message()) { <p class="notice" role="status">{{ message() }}</p> }
@@ -28,15 +28,18 @@ import { Pagination } from '../../shared/pagination';
         @if (financeError()) { <p class="error" role="alert">{{ financeError() }}</p> }
         @if (account(); as data) {
           <dl><dt>Número</dt><dd>{{ data.accountNumber }}</dd><dt>Titular registrado na conta</dt><dd>{{ data.displayName }}</dd><dt>Saldo fictício</dt><dd class="amount">{{ data.balanceCents / 100 | currency:'BRL' }}</dd></dl>
+          <p class="muted">O titular é o nome gravado na conta financeira na abertura. Ele pode divergir do cadastro atual e não muda quando o cadastro é editado.</p>
           <a [routerLink]="['/gerenciamento/transacoes']" [queryParams]="{customerId: client.customerId}">Ver transferências deste cliente</a>
         }
-        @if (accountMissing()) { <p class="notice">Não existe conta financeira para este cliente. O estado cadastral histórico não garante abertura.</p> }
+        @if (accountMissing()) { <p class="notice">Não há conta financeira para este cliente nesta consulta. O estado cadastral histórico não garante abertura. Retomar a abertura não recupera a senha inicial.</p> }
         @if (auth.has('customers:update') && !financeBusy() && (accountMissing() || client.accountStatus !== 'READY')) {
+          <p class="muted">Retomar confirma a mesma conta e o crédito inicial único. Não cria outro cadastro e não devolve a senha.</p>
           <button [disabled]="busy()" (click)="open()">{{ busy() ? 'Confirmando abertura…' : 'Retomar / confirmar abertura da conta' }}</button>
         }
       </section>
       @if (entries() || statementError()) {
         <section class="panel"><h2>Extrato fictício</h2>
+        <p class="muted">Descrições podem trazer o nome registrado na conta financeira na operação, que pode divergir do cadastro atual. Lista vazia não prova que uma transferência falhou.</p>
         @if (statementError()) { <p class="error" role="alert">{{ statementError() }}</p> }
         @if (entries(); as data) {
         <div class="table-scroll"><table><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Saldo após</th></tr></thead><tbody>
@@ -83,7 +86,10 @@ export class CustomerDetail {
     this.api.account(id).pipe(switchMap(account => {
       if (id === this.id) this.account.set(account);
       return this.api.statement(id, page).pipe(catchError(error => {
-        if (id === this.id) this.statementError.set(errorMessage(error));
+        if (id === this.id) {
+          const unavailable = error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
+          this.statementError.set(unavailable ? `${errorMessage(error)} A indisponibilidade não significa que não haja lançamentos.` : errorMessage(error));
+        }
         return of(null);
       }));
     }),
@@ -93,6 +99,7 @@ export class CustomerDetail {
         this.financeBusy.set(false);
         if (id !== this.id) { this.loadFinance(); return; }
         if (error instanceof HttpErrorResponse && error.status === 404) this.accountMissing.set(true);
+        else if (error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status)) this.financeError.set(`${errorMessage(error)} A indisponibilidade não significa que a conta não exista.`);
         else this.financeError.set(errorMessage(error));
       },
     });
@@ -102,7 +109,7 @@ export class CustomerDetail {
     if (this.busy() || this.form.invalid) return;
     this.busy.set(true); this.error.set(''); this.message.set('');
     this.api.update(this.id, this.form.getRawValue().displayName).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: customer => { this.customer.set(customer); this.form.controls.displayName.setValue(customer.displayName); this.message.set('Nome atualizado.'); this.busy.set(false); },
+      next: customer => { this.customer.set(customer); this.form.controls.displayName.setValue(customer.displayName); this.message.set('Nome cadastral atualizado. O nome da conta financeira e os comprovantes não mudam.'); this.busy.set(false); },
       error: error => { this.error.set(errorMessage(error)); this.busy.set(false); },
     });
   }
@@ -113,7 +120,7 @@ export class CustomerDetail {
     this.api.openAccount(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: customer => {
         this.customer.set(customer); this.busy.set(false);
-        this.message.set(customer.accountStatus === 'READY' ? 'Abertura confirmada. Retomar não duplica o crédito inicial.' : 'Abertura não confirmada. O cadastro está preservado; tente novamente mais tarde.');
+        this.message.set(customer.accountStatus === 'READY' ? 'Abertura confirmada. Retomar não duplica o crédito inicial nem recupera a senha.' : 'Abertura não confirmada. O cadastro está preservado; tente novamente mais tarde. A senha inicial não é recuperada.');
         this.loadFinance();
       },
       error: error => { this.error.set(errorMessage(error)); this.busy.set(false); },

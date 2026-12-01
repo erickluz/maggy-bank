@@ -17,6 +17,7 @@ import static org.hamcrest.Matchers.containsString;
 @AutoConfigureMockMvc
 class OpenApiTest {
     @Autowired MockMvc mvc;
+    @MockitoBean org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean FinanceStore store;
 
     @Test

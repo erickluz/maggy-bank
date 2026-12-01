@@ -48,7 +48,7 @@ Acesse `http://localhost`. Somente o proxy publica porta. Serviços e PostgreSQL
 - Administradores usam HTTP Basic validado no `users-service` em cada chamada; credenciais ficam apenas em memória na SPA. Sair ou recarregar exige novo login. Não há token, sessão nem API Gateway.
 - O Nginx é apenas proxy de mesma origem. As interfaces administrativas são protegidas também nos serviços; as antigas rotas públicas de cadastro/CRUD estão bloqueadas.
 - Basic não criptografa a senha. Fora do ambiente local, HTTPS é obrigatório inclusive entre serviços. Senhas e Authorization não devem aparecer em logs. A autenticação federativa, possivelmente Keycloak, será um incremento futuro.
-- O login pessoal retorna `customerId`; a SPA mantém Basic pessoal somente em memória, separado do administrativo. Rotas financeiras pessoais validam as credenciais na identidade a cada chamada. `/api/identity/me` continua não implementado.
+- O login pessoal retorna `customerId` e `passwordChangeRequired`, sem token; a SPA mantém Basic pessoal somente em memória, separado do administrativo. Rotas financeiras pessoais validam as credenciais na identidade a cada chamada. `/api/identity/me` continua não implementado.
 
 ## Desenvolvimento e verificação
 

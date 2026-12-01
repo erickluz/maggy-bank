@@ -1,4 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { Pagination } from '../../shared/pagination';
 @Component({
   standalone: true, imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, Pagination],
   template: `
-    <p class="eyebrow">GERENCIAMENTO</p><h1>Transações</h1><p>Consulta de transferências concluídas. Sem edição, aprovação ou estorno.</p>
+    <p class="eyebrow">GERENCIAMENTO</p><h1>Transações</h1><p>Consulta de transferências concluídas. Sem edição, aprovação ou estorno. Os nomes são os registrados nas contas financeiras na operação e podem divergir do cadastro atual. Lista vazia não prova que uma tentativa falhou; erro de serviço é indisponibilidade, não inexistência.</p>
     <form class="filters wrap" (ngSubmit)="search()">
       <label>Cliente (UUID)<input name="customerId" [(ngModel)]="filters.customerId" maxlength="36" /></label>
       <label>Conta de origem ou destino<input name="accountNumber" [(ngModel)]="filters.accountNumber" maxlength="30" pattern="[0-9]*" /></label>
@@ -25,7 +26,7 @@ import { Pagination } from '../../shared/pagination';
       <div class="table-scroll"><table><thead><tr><th>Data</th><th>Origem</th><th>Destino</th><th>Valor fictício</th><th>Ação</th></tr></thead><tbody>
         @for (receipt of data.items; track receipt.transferId) {
           <tr><td>{{ receipt.completedAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ receipt.sourceDisplayName }}<small>Conta {{ receipt.sourceAccountNumber }}</small></td><td>{{ receipt.destinationDisplayName }}<small>Conta {{ receipt.destinationAccountNumber }}</small></td><td>{{ receipt.amountCents / 100 | currency:'BRL' }}</td><td><a [routerLink]="[receipt.transferId]">Ver comprovante</a></td></tr>
-        } @empty { <tr><td colspan="5">Nenhuma transferência encontrada.</td></tr> }
+        } @empty { <tr><td colspan="5">Nenhuma transferência concluída nesta consulta. Isso não prova que uma tentativa falhou.</td></tr> }
       </tbody></table></div><app-pagination [page]="data.page" [total]="data.total" [busy]="busy()" (change)="navigate($event)" />
     }`,
 })
@@ -55,7 +56,13 @@ export class TransactionList {
       }
       this.busy.set(true);
       return this.api.transfers(requestFilters, pageNumber(params.get('page'))).pipe(catchError(error => {
-        this.error.set(errorMessage(error)); this.busy.set(false); return EMPTY;
+        const unavailable = error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
+        this.error.set(unavailable
+          ? `${errorMessage(error)} A indisponibilidade não significa que não haja transferências concluídas.`
+          : error instanceof HttpErrorResponse && error.status === 404
+            ? 'Nenhum registro nesta consulta. Isso não prova que a operação não ocorreu.'
+            : errorMessage(error));
+        this.busy.set(false); return EMPTY;
       }));
     })).subscribe(data => { this.result.set(data); this.busy.set(false); });
   }
