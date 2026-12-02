@@ -7,7 +7,8 @@ export class Theme {
   readonly mode = signal<ThemeMode>('light');
 
   constructor() {
-    const saved = localStorage.getItem('maggy-theme');
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('maggy-theme'); } catch { /* navegador sem armazenamento */ }
     const mode: ThemeMode = saved === 'dark' || saved === 'light'
       ? saved
       : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -20,7 +21,7 @@ export class Theme {
     this.mode.set(mode);
     document.documentElement.dataset.theme = mode;
     document.documentElement.style.colorScheme = mode;
-    if (persist) localStorage.setItem('maggy-theme', mode);
+    if (persist) { try { localStorage.setItem('maggy-theme', mode); } catch { /* preferência fica só nesta visita */ } }
   }
 }
 

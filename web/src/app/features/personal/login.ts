@@ -4,10 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { errorMessage } from '../../core/api';
 import { CustomerAuth } from '../../core/personal';
+import { ThemeToggle } from '../../core/theme';
 
 @Component({
-  standalone: true, imports: [ReactiveFormsModule, RouterLink],
+  standalone: true, imports: [ReactiveFormsModule, RouterLink, ThemeToggle],
   template: `<main class="login-page"><section class="login-card">
+    <app-theme-toggle />
     <p class="eyebrow">MAGGY BANK · AMBIENTE FICTÍCIO</p><h1>Área do cliente</h1>
     <p>Entre com o usuário e a senha fornecidos pelo administrador.</p>
     <form [formGroup]="form" (ngSubmit)="login()">

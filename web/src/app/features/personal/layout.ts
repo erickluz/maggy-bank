@@ -1,11 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CustomerAuth, PendingTransfer } from '../../core/personal';
+import { ThemeToggle } from '../../core/theme';
 
 @Component({
-  standalone: true, imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  standalone: true, imports: [RouterLink, RouterLinkActive, RouterOutlet, ThemeToggle],
   template: `<header class="topbar"><a class="brand" routerLink="/cliente/conta">Maggy Bank <span>Área do cliente</span></a>
-    <div class="session"><button class="secondary" (click)="logout()">Sair</button></div></header>
+    <div class="session"><app-theme-toggle /><button class="secondary" (click)="logout()">Sair</button></div></header>
     <div class="simulation">Ambiente de estudo · Clientes e dinheiro fictícios</div>
     <div class="workspace"><nav aria-label="Menu do cliente">
       <a routerLink="/cliente/conta" routerLinkActive="active">Minha conta</a>

@@ -1,13 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './auth';
+import { ThemeToggle } from './theme';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, ThemeToggle],
   template: `
     <header class="topbar"><a class="brand" routerLink="/gerenciamento/clientes">Maggy Bank <span>Gerenciamento</span></a>
-      <div class="session"><span>{{ auth.user()?.displayName }}</span><button class="secondary" (click)="logout()">Sair</button></div>
+      <div class="session"><span>{{ auth.user()?.displayName }}</span><app-theme-toggle /><button class="secondary" (click)="logout()">Sair</button></div>
     </header>
     <div class="simulation">Ambiente de estudo · Clientes e dinheiro fictícios</div>
     <div class="workspace">
